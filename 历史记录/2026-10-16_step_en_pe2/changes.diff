@@ -1,0 +1,273 @@
+--- a/Workspace_电子系统设计/Followline/Followline.ioc
++++ b/Workspace_电子系统设计/Followline/Followline.ioc
+@@ -137,10 +137,10 @@
+ PE4.GPIO_Label=STEP_DIR
+ PE4.Locked=true
+ PE4.Signal=GPIO_Output
+-PE5.GPIOParameters=GPIO_Label
+-PE5.GPIO_Label=STEP_EN
+-PE5.Locked=true
+-PE5.Signal=GPIO_Output
++PE2.GPIOParameters=GPIO_Label
++PE2.GPIO_Label=STEP_EN
++PE2.Locked=true
++PE2.Signal=GPIO_Output
+ PE9.GPIOParameters=GPIO_Label
+ PE9.GPIO_Label=MOTOR_L_PWM
+ PE9.Locked=true
+@@ -346,7 +346,7 @@
+ Mcu.Pin4=PG0
+ Mcu.Pin5=PG1
+ Mcu.Pin6=PE4
+-Mcu.Pin7=PE5
++Mcu.Pin7=PE2
+ Mcu.Pin8=PE9
+ Mcu.Pin9=PE11
+ Mcu.Pin10=PB10
+--- a/Workspace_电子系统设计/Followline/Core/Inc/main.h
++++ b/Workspace_电子系统设计/Followline/Core/Inc/main.h
+@@ -75,7 +75,7 @@
+ #define KEY_MODE_GPIO_Port GPIOG
+ #define STEP_DIR_Pin GPIO_PIN_4
+ #define STEP_DIR_GPIO_Port GPIOE
+-#define STEP_EN_Pin GPIO_PIN_5
++#define STEP_EN_Pin GPIO_PIN_2
+ #define STEP_EN_GPIO_Port GPIOE
+ #define MOTOR_L_PWM_Pin GPIO_PIN_9
+ #define MOTOR_L_PWM_GPIO_Port GPIOE
+--- a/docs/总配置_不要轻易更改.md
++++ b/docs/总配置_不要轻易更改.md
+@@ -1,6 +1,6 @@
+ # 总配置：不要轻易更改
+ 
+-> **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE5，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
++> **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+ > **编码器接线修订（2026-10-16，当前有效）：** 左轮 A/B 保持 PA0/PA1（TIM2）；右轮 A/B 改为 PB4/PB5（TIM3）；MS42CG 步进编码器 A/B 保持 PB6/PB7（TIM4）。步进 PWM 反馈 PC6/TIM8、Z 相 PG5、两轮 PWM PE9/PE11及视觉 I2C 不变。PA6/PA7 已释放。已按用户更正撤回右轮与步进编码器互换，采用最初的右轮 PB4/PB5 方案，详见[编码器修订记录](../runs/2026-10-16_encoder_restore/README.md)。
+ 
+@@ -47,7 +47,7 @@
+ | 右轮编码器 B | PB5 | TIM3_CH2，AF2 | 接右轮编码器 B |
+ | 步进 STEP | PE6 | TIM9_CH2，AF3，PWM 输出 | 接 D36A 脉冲输入接口，电气连接按驱动器手册确定 |
+ | 步进 DIR | PE4 | 推挽输出，初始低 | 接 D36A 方向输入接口 |
+-| 步进 EN | PE5 | 推挽输出，初始低 | 接 D36A 使能接口；**低电平是否禁用尚未确认** |
++| 步进 EN | PE2 | 推挽输出，初始低 | 接 D36A 使能接口；**低电平是否禁用尚未确认** |
+ | MS42CG 编码器 A | PB6 | TIM4_CH1，AF2 | 增量反馈输入 |
+ | MS42CG 编码器 B | PB7 | TIM4_CH2，AF2 | 增量反馈输入 |
+ | MS42CG 绝对角度 PWM | PC6 | TIM8_CH1，AF3，PWM Input | 编码器输出 → MCU 输入，不能当作电机 PWM 输出 |
+--- a/docs/GPIO资源与接线方案.md
++++ b/docs/GPIO资源与接线方案.md
+@@ -1,6 +1,6 @@
+ # F407ZGT6 GPIO 资源与 H 题接线建议
+ 
+-> **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE5，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
++> **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+ > **编码器接线修订（2026-10-16，当前有效）：** 左轮 A/B 保持 PA0/PA1（TIM2）；右轮 A/B 改为 PB4/PB5（TIM3）；MS42CG 步进编码器 A/B 保持 PB6/PB7（TIM4）。步进 PWM 反馈 PC6/TIM8、Z 相 PG5、两轮 PWM PE9/PE11及视觉 I2C 不变。PA6/PA7 已释放。已按用户更正撤回右轮与步进编码器互换，采用最初的右轮 PB4/PB5 方案，详见[编码器修订记录](../runs/2026-10-16_encoder_restore/README.md)。
+ 
+@@ -96,7 +96,7 @@
+ |---|---|---|
+ | D36A 步进脉冲 STEP / ST | PE6 | TIM9_CH2，AF3；硬件产生步进脉冲 |
+ | D36A DIR | PE4 | 推挽输出 |
+-| D36A EN | PE5 | 推挽输出；有效电平按 D36A 资料核对 |
++| D36A EN | PE2 | 推挽输出；有效电平按 D36A 资料核对 |
+ | MS42CG 编码器 VCC | 3V3 | 手册明确要求 3.3 V，不接 5 V |
+ | MS42CG 编码器 GND | GND | 与 F407 共地 |
+ | 编码器 A | PB6 | TIM4_CH1，AF2 |
+@@ -146,7 +146,7 @@
+ 
+ 当前方案按 MaixCAM2 排针 A8/A9 配置；旧侧边六针口 A1/A0 的 I2C6 不再作为当前视觉发送口。较早 MaixCAM/MaixCAM-Pro 分支在程序中保留 I2C5（A15/SCL、A27/SDA），它们不是本次 MaixCAM2 的 A8/A9 接法，不能混接。I2C SCL/SDA 不交叉；两板共地，视觉设备仍使用自己的电源。
+ 
+-I2C 显示屏建议不超过 2 英寸；SCL/SDA 上拉至 3.3 V，注意模块已有上拉的电压。如果实际采用 SPI TFT，可改用 SPI2：PB13/SCK、PB14/MISO（屏不需要回读可不接）、PB15/MOSI，PE2/CS、PE3/DC、PE1/RST（PE4已用于步进DIR）；有独立背光控制再预留 PE0。不要直接套用未知显示扩展板的内部接线。
++I2C 显示屏建议不超过 2 英寸；SCL/SDA 上拉至 3.3 V，注意模块已有上拉的电压。如果实际采用 SPI TFT，可改用 SPI2：PB13/SCK、PB14/MISO（屏不需要回读可不接）、PB15/MOSI，PE7/CS、PE3/DC、PE1/RST（PE4已用于步进DIR）；有独立背光控制再预留 PE0。不要直接套用未知显示扩展板的内部接线。
+ 
+ ## 三、定时器分配及完整候选表
+ 
+--- a/docs/总任务表.md
++++ b/docs/总任务表.md
+@@ -1,6 +1,6 @@
+ # 总任务表：从单模块验证到巡线与 H 题整机
+ 
+-> **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE5，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
++> **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+ > **循迹 PCB 接线基线（2026-10-16，当前有效）：** 8-GS 使用 PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2；P2针序为GND、PF3、PF5、PF6、PF4、5V。PF3为数字输入无上下拉，PF5/PF6/PF4为推挽输出初始000；PD8～PD11释放。旧八路并行输入和USART2预留仍取消，PF7～PF10空闲。现为33个应用GPIO+2个SWD；编码器按页首说明，其他功能保持。当前接线以[八路灰度巡线接线](./八路灰度巡线接线.md)为准。
+ 
+@@ -42,7 +42,7 @@
+ | ID / 优先级 | 任务 | 状态 / 建议负责人 | 依赖 | 交付物与验收 |
+ |---|---|---|---|---|
+ | S01 / P0 | 核对 D36A 原厂资料、端子、使能极性、电源范围、脉冲门限/最小脉宽、方向建立时间；确认 MS42CG 绕组配对 | 待做 / A | E01 | 接线表及资料；明确 3.3 V 是否可直接驱动、是否需接口级；记录限流和细分设置 |
+-| S02 / P0 | 实现 STEP/DIR/EN 驱动、启动/停止与正反转 | 待做 / A | S01、E02 | 使用 PE6/TIM9_CH2、PE4/DIR、PE5/EN，低速空载正反转及停止可靠；启动前不会意外运动；不改 TIM1 |
++| S02 / P0 | 实现 STEP/DIR/EN 驱动、启动/停止与正反转 | 待做 / A | S01、E02 | 使用 PE6/TIM9_CH2、PE4/DIR、PE2/EN，低速空载正反转及停止可靠；启动前不会意外运动；不改 TIM1 |
+ | S03 / P0 | 控制步进转速，支持加减速斜坡 | 待做 / A | S02 | 至少低/中/高三档；记录 STEP Hz、细分、理论 RPM 与实际 RPM；高速边界按测试确定，不能突然跳频 |
+ | S04 / P1 | 读取 TIM4 A/B，检查方向、整圈计数；按 MT6816 协议实现 TIM8 绝对角度/Z（按控制需求启用） | 已配置，待实现 / A | S02 | 手动整圈 CPR 与回绕记录；说明 4096/4000 文档冲突如何实测解决；确认脉冲发出与轴实际转动一致 |
+ | S05 / P2 | 接上下限位，实现归零、软限位、超时、越限停机与复位恢复 | 待做 / A | S02、M04 | PG3/PG4 实物限位可靠；归零可重复；限位触发、断线等故障策略明确；不依赖电机轴 Z 代替行程限位 |
+--- a/docs/电源分配与PCB设计建议.md
++++ b/docs/电源分配与PCB设计建议.md
+@@ -1,6 +1,6 @@
+ # 12 V 锂电池系统：电源分配与 PCB 设计建议
+ 
+-> **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE5，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
++> **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+ 日期：2026-10-04。与 [GPIO 接线方案](./GPIO资源与接线方案.md)配套。
+ 
+@@ -152,7 +152,7 @@
+ |---|---|---|
+ | J_BAT | BAT+、BAT- | 防呆主输入，靠近保险丝和反接保护 |
+ | J_D36A_PWR | VBAT_SYS、GND | 独立动力端子；接线前确认 D36A 全电压范围 |
+-| J_D36A_CTRL | STEP、DIR、EN、GND | 接 PE6/STEP（TIM9_CH2）、PE4/DIR、PE5/EN，信号与动力端子分开 |
++| J_D36A_CTRL | STEP、DIR、EN、GND | 接 PE6/STEP（TIM9_CH2）、PE4/DIR、PE2/EN，信号与动力端子分开 |
+ | J_MOTOR_L / R | M+、M-、ENC_VCC、ENC_GND、ENC_A、ENC_B | M+/M- 表示 H 桥输出，不表示固定正负极；插针顺序对照实际线束 |
+ | J_MS42_ENC | GND、Z、PWM、B、A、3V3 | 对照手册图方向；不是动力口 |
+ | J_TRACK | GND、PF3/OUT、PF5/AD0、PF6/AD1、PF4/AD2、5V | 当前8-GS四线选通接口；旧8路并行和UART预留已取消，详见八路灰度巡线接线 |
+--- a/docs/PCB补图与空闲GPIO资源盘点.md
++++ b/docs/PCB补图与空闲GPIO资源盘点.md
+@@ -1,14 +1,14 @@
+ # PCB补图与空闲GPIO资源盘点
+ 
+-> **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE5，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
++> **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+-日期：2026-10-16。按当前Followline.ioc和用户已发的整图/局部图整理。本表已随步进控制口PE6/PE4/PE5修订更新；其余扩展接口仍只是候选，没有启用新驱动。引脚号均为PAx/PBx等GPIO名称；不是U3开发板符号的自定义针号，也不是芯片封装脚号。
++日期：2026-10-16。按当前Followline.ioc和用户已发的整图/局部图整理。本表已随步进控制口PE6/PE4/PE2修订更新；其余扩展接口仍只是候选，没有启用新驱动。引脚号均为PAx/PBx等GPIO名称；不是U3开发板符号的自定义针号，也不是芯片封装脚号。
+ 
+ ## 1. 当前基线与图上已有内容
+ 
+ - 左轮编码器PA0/PA1→TIM2；右轮PB4/PB5→TIM3；步进编码器PB6/PB7→TIM4，PWM反馈PC6→TIM8，Z相PG5。最新局部截图中这三组编码器接口正确。
+ - TB6612：PE9/PWMA、PE11/PWMB；PD0/PD1为AIN1/2，PD2/PD3为BIN1/2，PD4/STBY。
+-- 步进驱动：PE6/TIM9_CH2为STEP，PE4/DIR，PE5/EN。
++- 步进驱动：PE6/TIM9_CH2为STEP，PE4/DIR，PE2/EN。
+ - 循迹P2：2=PF3/OUT、3=PF5/AD0、4=PF6/AD1、5=PF4/AD2，1=GND、6=5V。此前截图仍标PD8～PD11，需在EDA工程同步。
+ - OLED：PB8/SCL、PB9/SDA；按键PG0/RUN、PG1/MODE已画出。
+ - MaixCAM：F407 PB10/SCL、PB11/SDA，I2C2从机；相机A8/SCL、A9/SDA。调试串口PG14/TX、PG9/RX；电池检测PC0。
+@@ -19,7 +19,7 @@
+ 
+ | 优先级 | 补图项目 | GPIO/网络 | 应画内容 |
+ |---|---|---|---|
+-| 必须补齐 | D36A步进驱动控制口 | PE6/STEP、PE4/DIR、PE5/EN、GND | 编码器P1不是驱动口；按D36A真实端子和输入门限决定接口电路，不能把GPIO直接当电机动力输出 |
++| 必须补齐 | D36A步进驱动控制口 | PE6/STEP、PE4/DIR、PE2/EN、GND | 编码器P1不是驱动口；按D36A真实端子和输入门限决定接口电路，不能把GPIO直接当电机动力输出 |
+ | 必须补齐 | 下限位/原点 | PG3、GND | 普通机械开关按当前上拉、动作拉低设计；若是供电传感器再加所需电源和电平电路 |
+ | 必须补齐 | 上限位 | PG4、GND | 同上，Z相不能代替行程限位 |
+ | 按计划后补 | MaixCAM I2C | PB10/SCL、PB11/SDA、GND | 用户已说明最后接；两端信号上拉至3.3V，核对已有上拉；相机独立供电，不连接两板电源正端 |
+@@ -48,7 +48,7 @@
+ | TIM14_CH1 | PA7 或 PF9 | 二选一；一个通道，不是两路 |
+ | TIM1_CH3 | PE13 或 PA10 | 只能沿用两轮TIM1的20kHz时基，各自占空比可调 |
+ | TIM1_CH4 | PE14 | 同上；PA11虽是替代脚，但按USB预留，不建议默认拿走 |
+-| TIM9_CH1 | PA2 | 与步进STEP所在CH2共用TIM9时基，不作为独立频率备用PWM；PA2与TIM5_CH3互斥，PE5替代脚已用于EN |
++| TIM9_CH1 | PA2 或 PE5 | 与步进STEP所在CH2共用TIM9时基，不作为独立频率备用PWM；PA2与TIM5_CH3互斥，PE5已释放 |
+ 
+ 可以独立于当前电机/编码器时基新增7路PWM输出，分别来自TIM5两通道、TIM11、TIM12两通道、TIM13、TIM14，共5组可独立设置的频率。此数量按上述GPIO未被SPI等扩展再占用的条件计算。
+ 
+@@ -75,13 +75,13 @@
+ | UART | USART6 | PG14=TX、PG9=RX | 已配置调试用途，不算空闲外设，建议补接口 |
+ | SPI | SPI1 | PA5=SCK、PA6=MISO、PA7=MOSI；CS可用PA4或其他空闲输出 | 完整空闲；PA6/PA7若选TIM13/14则冲突，改用PF8/PF9可避开；PA4/5也与DAC互斥 |
+ | SPI | SPI2 | PB13=SCK、PB14=MISO、PB15=MOSI；CS可用PB12 | 完整空闲；PB14/15与TIM12互斥，PB12/13与CAN2互斥 |
+-| SPI | SPI3 | PC10=SCK、PC11=MISO、PC12=MOSI；CS可用PE2等 | 完整空闲；与UART4及部分USART3/UART5方案互斥 |
++| SPI | SPI3 | PC10=SCK、PC11=MISO、PC12=MOSI；CS可用PE7等 | 完整空闲；与UART4及部分USART3/UART5方案互斥 |
+ | CAN | CAN2 | PB12=RX、PB13=TX | 引脚完整空闲；必须加合适收发器，不能GPIO直连CANH/CANL |
+ | CAN | CAN1 | PA11=RX、PA12=TX | 与USB预留冲突；其他候选PB8/9、PD0/1也已被OLED/电机占用，不优先预留 |
+ | DAC | DAC_OUT1 / OUT2 | PA4 / PA5 | 两路未分配模拟输出，与SPI1等用途互斥 |
+ | ADC | ADC1/2候选 | PA2～PA7、PB0/PB1、PC1～PC5 | 当前未分配的模拟输入GPIO，需单独选通道；PC0已给电池检测 |
+ | ADC | ADC3额外候选 | PF7～PF10 | 空闲；与相应PWM用途互斥；PF3～PF6已用于循迹不可同时采模拟 |
+-| 普通GPIO | 优先备用 | PG2、PG6、PG7、PG8、PG10～PG13、PG15；PE0～PE3、PE7/PE8等 | 仍需核对板载连接。若改成EXTI，不选已给限位/Z的EXTI3/4/5同编号通道 |
++| 普通GPIO | 优先备用 | PG2、PG6、PG7、PG8、PG10～PG13、PG15；PE0/PE1/PE3/PE5、PE7/PE8等 | 仍需核对板载连接。若改成EXTI，不选已给限位/Z的EXTI3/4/5同编号通道 |
+ 
+ SDIO的PD2/CMD已被电机控制占用；保持现有接线时不能直接接完整SDIO口。USB的PA11/PA12优先保留给开发板现有USB；不把芯片支持的USB/以太网/FSMC/DCMI当作已经具备完整外接硬件。
+ 
+@@ -95,7 +95,7 @@
+ | GPIOB | PB0、PB1、PB2、PB3、PB12、PB13、PB14、PB15 | 8 |
+ | GPIOC | PC1、PC2、PC3、PC4、PC5、PC7、PC8、PC9、PC10、PC11、PC12、PC13、PC14、PC15 | 14 |
+ | GPIOD | PD5、PD6、PD7、PD8、PD9、PD10、PD11、PD12、PD13、PD14、PD15 | 11 |
+-| GPIOE | PE0、PE1、PE2、PE3、PE7、PE8、PE10、PE12、PE13、PE14、PE15 | 11 |
++| GPIOE | PE0、PE1、PE3、PE5、PE7、PE8、PE10、PE12、PE13、PE14、PE15 | 11 |
+ | GPIOF | PF0、PF1、PF2、PF7、PF8、PF9、PF10、PF11、PF12、PF13、PF14、PF15 | 12 |
+ | GPIOG | PG2、PG6、PG7、PG8、PG10、PG11、PG12、PG13、PG15 | 9 |
+ | GPIOH | PH0、PH1 | 2 |
+@@ -120,4 +120,4 @@
+ - 用户最初整图及最新编码器/循迹局部图；没有可编辑EDA网表或完整板载电路图，不能声称ERC/DRC或板载占用全部通过。
+ - [ST数据手册DS8626 Rev12](https://www.st.com.cn/resource/en/datasheet/stm32f405rg.pdf)：Table2、Table7、Table9的封装资源和复用映射。
+ - [ST参考手册RM0090](https://www.st.com/resource/en/reference_manual/dm00031020-stm32f4xxx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)：定时器和共享时基约束。
+-- 当前.ioc SHA-256：7a90bbe6ed55dd472b912e08371fa6edbee46b6e7ddb1c57973419c55003cbae。本资源盘点已随步进PE接口修订更新；当前代码构建证据见[步进修订记录](../runs/2026-10-16_step_pe645/README.md)。未烧录或做硬件测量。
++- 当前.ioc SHA-256：375f5e70536edc2a424e55768ebbe65e864e673ca567985db5c17123524416c5。本资源盘点已随步进PE接口修订更新；当前代码构建证据见[步进修订记录](../runs/2026-10-16_step_en_pe2/README.md)。未烧录或做硬件测量。
+--- a/Workspace_电子系统设计/Followline/README_GPIO_CONFIG.md
++++ b/Workspace_电子系统设计/Followline/README_GPIO_CONFIG.md
+@@ -1,6 +1,6 @@
+ # Followline 外设配置
+ 
+-> **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE5，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
++> **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+ > **编码器接线修订（2026-10-16，当前有效）：** 左轮 A/B 保持 PA0/PA1（TIM2）；右轮 A/B 改为 PB4/PB5（TIM3）；MS42CG 步进编码器 A/B 保持 PB6/PB7（TIM4）。步进 PWM 反馈 PC6/TIM8、Z 相 PG5、两轮 PWM PE9/PE11及视觉 I2C 不变。PA6/PA7 已释放。已按用户更正撤回右轮与步进编码器互换，采用最初的右轮 PB4/PB5 方案，详见[编码器修订记录](../../runs/2026-10-16_encoder_restore/README.md)。
+ 
+@@ -46,7 +46,7 @@
+ | 左轮编码器 A / B | PA0 / PA1 | TIM2 Encoder TI12，32 位计数，ARR=0xFFFFFFFF |
+ | 右轮编码器 A / B | PB4 / PB5 | TIM3 Encoder TI12，16 位计数，ARR=65535 |
+ | D36A STEP | PE6 | TIM9_CH2，预设 1 kHz，初始占空比 0，不启动 |
+-| D36A DIR / EN | PE4 / PE5 | 推挽输出，初始低；EN 有效极性尚未核对 |
++| D36A DIR / EN | PE4 / PE2 | 推挽输出，初始低；EN 有效极性尚未核对 |
+ | MS42CG 编码器 A / B | PB6 / PB7 | TIM4 Encoder TI12，16 位计数，ARR=65535 |
+ | MS42CG 绝对角度 PWM | PC6 | TIM8 PWM Input CH1；CH1 上升沿测周期，CH2 间接输入下降沿测高电平，1 MHz 计数 |
+ | MS42CG Z | PG5 | 上升沿 EXTI5，无内部上下拉 |
+@@ -81,8 +81,8 @@
+ 
+ ## 上电与后续使用
+ 
+-- GPIO 初始化先将 PD0～PD4、PE4/PE5 输出置低。当前应用随后启动 TIM2 左轮编码器与 TIM1_CH1 左轮测试 PWM，未开始视觉 DMA 接收或步进 PWM。
+-- PE5 的低电平不能在缺少 D36A 资料时认定为“禁用”。第一次接线应先核对 EN 极性和输入电平。
++- GPIO 初始化先将 PD0～PD4、PE4/PE2 输出置低。当前应用随后启动 TIM2 左轮编码器与 TIM1_CH1 左轮测试 PWM，未开始视觉 DMA 接收或步进 PWM。
++- PE2 的低电平不能在缺少 D36A 资料时认定为“禁用”。第一次接线应先核对 EN 极性和输入电平。
+ - 本款 8-GS 使用 PF5/PF6/PF4/PF3；旧八路并行输入和USART2配置已删除，PF7～PF10空闲。通道扫描、有效极性、切换稳定时间尚未实现/验收。
+ - OLED 型号与地址需另确认。多块同地址 OLED 不能直接在同一 I2C 总线上独立访问；当前只预留一条总线。
+ - MaixCAM2 6 针侧口 A1/I2C6_SCL 接 F407 PB10/I2C2_SCL，A0/I2C6_SDA 接 PB11/I2C2_SDA；SCL/SDA 不交叉。两板共地，视觉设备单独供电；上拉到 3.3 V，确认板上上拉后再决定是否加电阻。
+--- a/PROJECT_HUB.md
++++ b/PROJECT_HUB.md
+@@ -1,6 +1,6 @@
+ # 电子系统设计项目枢纽
+ 
+-> **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE5，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
++> **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+ > **编码器接线修订（2026-10-16，当前有效）：** 左轮 A/B 保持 PA0/PA1（TIM2）；右轮 A/B 改为 PB4/PB5（TIM3）；MS42CG 步进编码器 A/B 保持 PB6/PB7（TIM4）。步进 PWM 反馈 PC6/TIM8、Z 相 PG5、两轮 PWM PE9/PE11及视觉 I2C 不变。PA6/PA7 已释放。已按用户更正撤回右轮与步进编码器互换，采用最初的右轮 PB4/PB5 方案，详见[编码器修订记录](./runs/2026-10-16_encoder_restore/README.md)。
+ 
+@@ -77,7 +77,7 @@
+ 
+ - 生成 F407 外设初始化，保留 USER CODE，新增左轮一次性 PWM 斜坡测试与编码器变量；当前代码仍是单模块测试程序。
+ - 完成[总配置](./docs/总配置_不要轻易更改.md)与[总任务表](./docs/总任务表.md)，覆盖步进、右轮、直走、巡线、丝杆采购、滚球、图传、电源、PCB、验收与报告。
+-- 固定共享资源：两轮共用 TIM1 时基和 PD4 STBY；步进用 PE6/TIM9_CH2，PE4/DIR、PE5/EN；视觉此前使用 USART3 115200/8N1，现由 2026-10-16 的 I2C 修订替换。
++- 固定共享资源：两轮共用 TIM1 时基和 PD4 STBY；步进用 PE6/TIM9_CH2，PE4/DIR、PE2/EN；视觉此前使用 USART3 115200/8N1，现由 2026-10-16 的 I2C 修订替换。
+ 
+ ### 视觉通信修订（2026-10-16）
+ 
+@@ -115,8 +115,12 @@
+ 
+ ### 步进控制口集中到PE组（2026-10-16）
+ 
+-- STEP由PA2/TIM9_CH1改为PE6/TIM9_CH2；DIR由PE7改PE4；EN由PE8改PE5。接线为PE6、PE4、PE5、GND，原PA2/PE7/PE8释放，编码器与其余引脚保持。
++- STEP由PA2/TIM9_CH1改为PE6/TIM9_CH2；DIR由PE7改PE4；EN由PE8经PE5改为PE2。接线为PE6、PE4、PE2、GND，原PA2/PE7/PE8释放，编码器与其余引脚保持。
+ - **构建已验证：** 33个源文件完整编译链接通过，0错误0警告。已同步`.ioc`、GPIO宏、TIM9通道/复用初始化及全部当前配置表，空闲资源表同步释放PA2。验证与备份见[步进PE接口修订记录](./runs/2026-10-16_step_pe645/README.md)。未修改PCB工程或烧录，新引脚与D36A电气兼容性/运动待验收。
++
++### 步进EN迁至PE2（2026-10-16，当前有效）
++
++- 按用户要求，仅将STEP_EN由PE5改为PE2；STEP=PE6/TIM9_CH2、DIR=PE4保持。PE5释放，PE2不再作为SPI片选候选，相关备用片选建议改PE7。软件配置及当前表格同步，验证见[EN修订记录](./runs/2026-10-16_step_en_pe2/README.md)。未修改PCB工程或烧录；EN极性及运动待验收。
+ 
+ ## 6. 验证与交接记录
+ 
+@@ -135,7 +139,7 @@
+ - 左轮编码器尚无计数验收；右轮、步进、循迹、OLED及整机控制闭环仍待实测。视觉通信已通过 ST-Link 实测，小球位置显示由用户现场确认。
+ - 本机运行库的相机初始化与早期 I2C6 配置存在顺序冲突，末尾的引脚重设不可提前。独立 ST-Link 读取工具与 CubeIDE 调试器应错开使用；ELF 必须匹配已烧录固件。通信异常恢复、物理精度和延迟仍须单独验收。
+ - 当前每次复位3秒后自动执行左轮测试。整车集成前需隔离测试模式并改为明确启动；两轮STBY由公共驱动管理，单轮停止不能误停另一轮。
+-- D36A电源范围/逻辑门限/EN极性/时序尚未核对；PE5初始低不能推定为禁用。
++- D36A电源范围/逻辑门限/EN极性/时序尚未核对；PE2初始低不能推定为禁用。
+ - 车轮额定电压/电流、编码器/循迹/OLED电气参数未补齐；满充12.6V电池不能直接等同于所有设备的允许供电。
+ - MS42CG编码器手册4096计数说明与4000公式不一致，需要实测；视觉速度字段当前为pixel/s，不可直接作为物理速度反馈。
+ - 机械尺寸/导程/行程/负载和实际相机安装标定尚未完成；已有历史标定参数不能直接当作当前整车验收。
+@@ -161,7 +165,8 @@
+ | 2026-10-16 | 采用最初换脚建议：右轮PB4/PB5→TIM3，步进恢复PB6/PB7→TIM4；左轮保持，PA6/PA7释放 | 配置与源码同步；验证见当前编码器修订记录；未修改PCB工程、未烧录，实物待验收 |
+ | 2026-10-16 | 8-GS按布局迁移：OUT=PF3、AD0=PF5、AD1=PF6、AD2=PF4，释放PD8～PD11；编码器配置保持 | 配置与源码同步，验证见PF接口修订记录；未修改PCB工程、未烧录，实测待补 |
+ | 2026-10-16 | 对照截图与当前.ioc整理补图项、可用PWM/I2C/UART/SPI和全部未分配GPIO，修正电源文档旧循迹接口描述 | 只做文档与静态资源盘点；无新增固件配置、构建、烧录或硬件验收 |
+-| 2026-10-16 | 步进控制口改PE6/STEP、PE4/DIR、PE5/EN，TIM9输出由CH1切到CH2；释放PA2/PE7/PE8，同步所有当前配置表和空闲资源表 | 软件配置与构建见步进PE接口修订记录；未修改PCB工程、未烧录或做运动验收 |
++| 2026-10-16 | 步进控制口最初改PE6/STEP、PE4/DIR、PE5/EN，TIM9输出由CH1切到CH2；释放PA2/PE7/PE8；EN现以下一条PE2修订为准 | 软件配置与构建见步进PE接口修订记录；未修改PCB工程、未烧录或做运动验收 |
++| 2026-10-16 | 步进EN由PE5迁至PE2，STEP=PE6/TIM9_CH2、DIR=PE4保持；同步软件及当前表格与空闲资源 | 构建与校验见EN修订记录；未修改PCB工程、未烧录 |
+ 
+ ## 10. 维护规则
+ 

@@ -1,0 +1,12 @@
+{
+  "old_pin_properties_preserved": 178,
+  "application_pins": 43,
+  "swd_pins": 2,
+  "unique_ioc_pins_including_virtual": 51,
+  "compiled_source_files": 33,
+  "build_warnings": 0,
+  "link_exit": 0,
+  "existing_debug_elf_sha256": "a30df311c66064529a1aaed2d5ef7c151d38556e1112edbe36c3c957c0b2b30e",
+  "new_elf_sha256": "cd3c5450cb7a93e9a0d0d55e60ff41550777635e24de4c6ded7ecbf4cc02451d",
+  "flashed": false
+}

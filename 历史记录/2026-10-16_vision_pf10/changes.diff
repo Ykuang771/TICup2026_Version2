@@ -1,0 +1,480 @@
+--- a/Workspace_电子系统设计/Followline/Followline.ioc
++++ b/Workspace_电子系统设计/Followline/Followline.ioc
+@@ -73,16 +73,16 @@
+ PB5.GPIO_Label=ENC_R_B
+ PB5.Locked=true
+ PB5.Signal=S_TIM3_CH2
+-PB10.GPIOParameters=GPIO_Label
+-PB10.GPIO_Label=VISION_I2C_SCL
+-PB10.Locked=true
+-PB10.Mode=I2C
+-PB10.Signal=I2C2_SCL
+-PB11.GPIOParameters=GPIO_Label
+-PB11.GPIO_Label=VISION_I2C_SDA
+-PB11.Locked=true
+-PB11.Mode=I2C
+-PB11.Signal=I2C2_SDA
++PF1.GPIOParameters=GPIO_Label
++PF1.GPIO_Label=VISION_I2C_SCL
++PF1.Locked=true
++PF1.Mode=I2C
++PF1.Signal=I2C2_SCL
++PF0.GPIOParameters=GPIO_Label
++PF0.GPIO_Label=VISION_I2C_SDA
++PF0.Locked=true
++PF0.Mode=I2C
++PF0.Signal=I2C2_SDA
+ PB6.GPIOParameters=GPIO_Label
+ PB6.GPIO_Label=ENC_STEP_A
+ PB6.Locked=true
+@@ -349,8 +349,8 @@
+ Mcu.Pin7=PE2
+ Mcu.Pin8=PE9
+ Mcu.Pin9=PE11
+-Mcu.Pin10=PB10
+-Mcu.Pin11=PB11
++Mcu.Pin10=PF1
++Mcu.Pin11=PF0
+ Mcu.Pin12=PG3
+ Mcu.Pin13=PG4
+ Mcu.Pin14=PG5
+--- a/Workspace_电子系统设计/Followline/Core/Inc/main.h
++++ b/Workspace_电子系统设计/Followline/Core/Inc/main.h
+@@ -81,10 +81,10 @@
+ #define MOTOR_L_PWM_GPIO_Port GPIOE
+ #define MOTOR_R_PWM_Pin GPIO_PIN_11
+ #define MOTOR_R_PWM_GPIO_Port GPIOE
+-#define VISION_I2C_SCL_Pin GPIO_PIN_10
+-#define VISION_I2C_SCL_GPIO_Port GPIOB
+-#define VISION_I2C_SDA_Pin GPIO_PIN_11
+-#define VISION_I2C_SDA_GPIO_Port GPIOB
++#define VISION_I2C_SCL_Pin GPIO_PIN_1
++#define VISION_I2C_SCL_GPIO_Port GPIOF
++#define VISION_I2C_SDA_Pin GPIO_PIN_0
++#define VISION_I2C_SDA_GPIO_Port GPIOF
+ #define LIMIT_HOME_Pin GPIO_PIN_3
+ #define LIMIT_HOME_GPIO_Port GPIOG
+ #define LIMIT_HOME_EXTI_IRQn EXTI3_IRQn
+--- a/Workspace_电子系统设计/Followline/Core/Src/i2c.c
++++ b/Workspace_电子系统设计/Followline/Core/Src/i2c.c
+@@ -105,17 +105,17 @@
+   }
+   else if(i2cHandle->Instance==I2C2)
+   {
+-    __HAL_RCC_GPIOB_CLK_ENABLE();
++    __HAL_RCC_GPIOF_CLK_ENABLE();
+     /**I2C2 GPIO Configuration
+-    PB10     ------> I2C2_SCL
+-    PB11     ------> I2C2_SDA
++    PF1     ------> I2C2_SCL
++    PF0     ------> I2C2_SDA
+     */
+     GPIO_InitStruct.Pin = VISION_I2C_SCL_Pin|VISION_I2C_SDA_Pin;
+     GPIO_InitStruct.Mode = GPIO_MODE_AF_OD;
+     GPIO_InitStruct.Pull = GPIO_NOPULL;
+     GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+     GPIO_InitStruct.Alternate = GPIO_AF4_I2C2;
+-    HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
++    HAL_GPIO_Init(GPIOF, &GPIO_InitStruct);
+ 
+     __HAL_RCC_I2C2_CLK_ENABLE();
+     HAL_NVIC_SetPriority(I2C2_EV_IRQn, 5, 0);
+@@ -151,7 +151,7 @@
+   else if(i2cHandle->Instance==I2C2)
+   {
+     __HAL_RCC_I2C2_CLK_DISABLE();
+-    HAL_GPIO_DeInit(GPIOB, VISION_I2C_SCL_Pin|VISION_I2C_SDA_Pin);
++    HAL_GPIO_DeInit(GPIOF, VISION_I2C_SCL_Pin|VISION_I2C_SDA_Pin);
+     HAL_NVIC_DisableIRQ(I2C2_EV_IRQn);
+     HAL_NVIC_DisableIRQ(I2C2_ER_IRQn);
+   }
+--- a/Workspace_电子系统设计/Followline/README_GPIO_CONFIG.md
++++ b/Workspace_电子系统设计/Followline/README_GPIO_CONFIG.md
+@@ -1,4 +1,6 @@
+ # Followline 外设配置
++
++> **视觉I2C接线修订（2026-10-16，当前有效）：** MaixCAM2 A8/SCL→F407 PF1/I2C2_SCL，A9/SDA→PF0/I2C2_SDA；GND共地、上拉至3.3V。PB10/PB11释放，仍用I2C2/AF4、100kHz、0x12及原协议。相机程序保持；F407新接法未烧录、待实测。
+ 
+ > **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+@@ -54,7 +56,7 @@
+ | 上限位预留 | PG4 | 上拉输入，下降沿 EXTI4 |
+ | 8-GS 地址 AD0 / AD1 / AD2 | PF5 / PF6 / PF4 | 推挽输出，无上下拉，低速，初始低 |
+ | 8-GS 数字 OUT | PF3 | 输入，无上下拉；仅配置，不自动扫描 |
+-| MaixCAM2 视觉通信 | PB10 SCL / PB11 SDA | I2C2，AF4，开漏，100 kHz，F407 从机地址 `0x12`（7 位）；I2C2 EV/ER 中断接收固定 13 字节帧 |
++| MaixCAM2 视觉通信 | PF1 SCL / PF0 SDA | I2C2，AF4，开漏，100 kHz，F407 从机地址 `0x12`（7 位）；I2C2 EV/ER 中断接收固定 13 字节帧 |
+ | 调试串口 | PG14 TX / PG9 RX | USART6，115200，8N1，无流控 |
+ | OLED SCL / SDA | PB8 / PB9 | I2C1，100 kHz，7 位地址，外部上拉到 3.3 V |
+ | 启动 / 模式按键 | PG0 / PG1 | 上拉输入；按键接地，软件消抖 |
+@@ -81,11 +83,11 @@
+ 
+ ## 上电与后续使用
+ 
+-- GPIO 初始化先将 PD0～PD4、PE4/PE2 输出置低。当前应用随后启动 TIM2 左轮编码器与 TIM1_CH1 左轮测试 PWM，未开始视觉 DMA 接收或步进 PWM。
++- GPIO 初始化先将 PD0～PD4、PE4/PE2 输出置低。当前应用随后启动 TIM2 左轮编码器与 TIM1_CH1 左轮测试 PWM，并以I2C2中断接收视觉数据；步进 PWM 未启动。
+ - PE2 的低电平不能在缺少 D36A 资料时认定为“禁用”。第一次接线应先核对 EN 极性和输入电平。
+ - 本款 8-GS 使用 PF5/PF6/PF4/PF3；旧八路并行输入和USART2配置已删除，PF7～PF10空闲。通道扫描、有效极性、切换稳定时间尚未实现/验收。
+ - OLED 型号与地址需另确认。多块同地址 OLED 不能直接在同一 I2C 总线上独立访问；当前只预留一条总线。
+-- MaixCAM2 6 针侧口 A1/I2C6_SCL 接 F407 PB10/I2C2_SCL，A0/I2C6_SDA 接 PB11/I2C2_SDA；SCL/SDA 不交叉。两板共地，视觉设备单独供电；上拉到 3.3 V，确认板上上拉后再决定是否加电阻。
++- MaixCAM2 排针 A8/I2C7_SCL 接 F407 PF1/I2C2_SCL，A9/I2C7_SDA 接 PF0/I2C2_SDA；SCL/SDA 不交叉。两板共地，视觉设备单独供电；上拉到 3.3 V，确认板上上拉后再决定是否加电阻。
+ - 电池禁止直接接 PC0。分压应保证满电及瞬态下 ADC 输入不超过 3.3 V，并按实际阻值标定。
+ - 外设模式、引脚复用与生成代码可以软件验证；驱动器电气兼容性、板载器件冲突及电机方向需要实物验证。
+ 
+@@ -98,4 +100,4 @@
+ - 初始外设配置核对了 39 个应用 GPIO 无重复，三组编码器均为 TI12、输入滤波均为 4；PWM 初始占空比为 0；ADC1 已选择 IN10 的第一转换通道与 480 周期采样。后续左轮测试新增了上述 Start 调用。
+ - STM32CubeIDE 1.19 的 Debug 配置于 2026-10-04 17:14 编译、链接通过：**0 错误、0 警告**，输出 `Debug/Followline.elf`。这验证软件配置与构建，不代表实物驱动或电气验证。
+ - 初始外设构建阶段未做硬件验收；后续左轮实测状态见上文，不推定其他外设通过。原工程备份位于 `../../tmp/cubeide/Followline_before_GPIO.zip`；生成和编译过程记录位于同目录，初始配置最终编译记录为 `build3.log`。
+-- 2026-10-16：视觉链路从 USART3/DMA 改为 MaixCAM2 I2C6 主机 ↔ F407 I2C2 从机；PB10/PB11 改为 I2C2 SCL/SDA，F407 地址 `0x12`，100 kHz；已加入 13 字节帧接收和 XOR 校验代码。**本次未运行 CubeIDE 构建或上板验证**；构建前应 Refresh 工程并检查 `.ioc` 与生成代码一致。
++- 历史记录（旧接线）：2026-10-16：视觉链路从 USART3/DMA 改为 MaixCAM2 I2C6 主机 ↔ F407 I2C2 从机；PB10/PB11 改为 I2C2 SCL/SDA，F407 地址 `0x12`，100 kHz；已加入 13 字节帧接收和 XOR 校验代码。**本次未运行 CubeIDE 构建或上板验证**；构建前应 Refresh 工程并检查 `.ioc` 与生成代码一致。
+--- a/docs/总配置_不要轻易更改.md
++++ b/docs/总配置_不要轻易更改.md
+@@ -1,4 +1,6 @@
+ # 总配置：不要轻易更改
++
++> **视觉I2C接线修订（2026-10-16，当前有效）：** MaixCAM2 A8/SCL→F407 PF1/I2C2_SCL，A9/SDA→PF0/I2C2_SDA；GND共地、上拉至3.3V。PB10/PB11释放，仍用I2C2/AF4、100kHz、0x12及原协议。相机程序保持；F407新接法未烧录、待实测。
+ 
+ > **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+@@ -22,7 +24,7 @@
+ | 步进动力 | MS42CG + 已确认选用的 D36A | 控制脚已配置，D36A 电气参数和运动仍待核验 |
+ | 步进反馈 | MS42CG 内置编码器 A/B、PWM、Z | 外设已配置，未完成反馈解码与实测 |
+ | 循迹 | 亚博 8-GS 八路灰度模块，用户已确认符合要求 | PF5/PF6/PF4 地址输出 + PF3 数字输入；GPIO已配置，未烧录/实测；旧并行/串口预留已删除 |
+-| 视觉 | MaixCAM2；MaixVision 是开发工具 | 当前 I2C7(A8/SCL、A9/SDA)→F407 I2C2(PB10/PB11)，代码已切换，换线后待实测；此前 I2C6/A1/A0 链路和位置显示已验证 |
++| 视觉 | MaixCAM2；MaixVision 是开发工具 | 当前 I2C7(A8/SCL、A9/SDA)→F407 I2C2(PF1/PF0)，代码已切换，换线后待实测；此前 I2C6/A1/A0 链路和位置显示已验证 |
+ | 显示 | 现有 OLED 中选一块，车载屏不大于 2 英寸 | I2C1 已配置；型号、地址和驱动待确认 |
+ | 后续 PCB | F407 与电源电路集成到自绘 PCB | 尚属后续设计；当前开发板供电与裸芯片 PCB 不能混为一谈 |
+ 
+@@ -56,8 +58,8 @@
+ | 上限位 | PG4 | 上拉，下降沿 EXTI4 | 同上；电机轴 Z 相不能替代丝杆端部限位 |
+ | 8-GS AD0 / AD1 / AD2 | PF5 / PF6 / PF4 | 推挽输出，无上下拉，低速，初始 000 | 通道地址低位 / 中位 / 高位；模块地址输入的 3.3 V 兼容性待实测 |
+ | 8-GS OUT | PF3 | 数字输入，无上下拉 | 选中通道读数；FT 脚，电气条件与接线见下文专用说明 |
+-| 视觉 I2C SCL | PB10 | I2C2_SCL，AF4，开漏，100 kHz | 接 MaixCAM2 排针 A8 / I2C7_SCL；核对现有上拉，必要时上拉至 3.3 V |
+-| 视觉 I2C SDA | PB11 | I2C2_SDA，AF4，开漏，100 kHz | 接 MaixCAM2 排针 A9 / I2C7_SDA；与 SCL 不交叉 |
++| 视觉 I2C SCL | PF1 | I2C2_SCL，AF4，开漏，100 kHz | 接 MaixCAM2 排针 A8 / I2C7_SCL；核对现有上拉，必要时上拉至 3.3 V |
++| 视觉 I2C SDA | PF0 | I2C2_SDA，AF4，开漏，100 kHz | 接 MaixCAM2 排针 A9 / I2C7_SDA；与 SCL 不交叉 |
+ | 调试 TX / RX | PG14 / PG9 | USART6，AF8，115200，8N1 | 接 3.3 V TTL 串口设备，收发交叉、共地 |
+ | OLED SCL / SDA | PB8 / PB9 | I2C1，AF4，100 kHz，7 位地址 | 上拉至 3.3 V；上拉电阻可能已在模块上，需核对 |
+ | 启动 / 模式按键 | PG0 / PG1 | 上拉输入 | 按下接 GND；应用消抖与模式逻辑待实现 |
+@@ -88,7 +90,7 @@
+ 
+ 频率公式：`f = f_TIM / ((PSC+1) × (ARR+1))`。**不要为步进调速修改 TIM1**；它同时影响左右轮。TIM9 独立负责步进脉冲频率，脉宽与 DIR 建立时间须满足 D36A 手册。编码器 16 位和 32 位回绕处理不能照搬同一种计数宽度，采样间隔内增量必须保持在可正确判断方向的范围内。
+ 
+-中断优先级（数值小者优先）：TIM6=4；I2C2 EV/ER、TIM8 捕获=5；Z 与限位=6；USART6、TIM7=7。视觉已从 USART3 + RX DMA 改为 I2C2 从机中断接收；2026-10-16 已用当前 F407 固件验证连续收帧，并通过 ST-Link 读回计数、时间戳和解析变量，见[实测记录](../runs/2026-10-16_i2c_link/README.md)。
++中断优先级（数值小者优先）：TIM6=4；I2C2 EV/ER、TIM8 捕获=5；Z 与限位=6；USART6、TIM7=7。视觉已从 USART3 + RX DMA 改为 I2C2 从机中断接收；2026-10-16 已用旧PB10/PB11接法的 F407 固件验证连续收帧，并通过 ST-Link 读回计数、时间戳和解析变量，见[实测记录](../runs/2026-10-16_i2c_link/README.md)。
+ 
+ ## 4. 电源配置与实际接法
+ 
+@@ -107,7 +109,7 @@
+                     │                                  ├─ MS42CG 编码器 VCC
+                     │                                  └─ 其他确认可用 3.3 V 的模块
+                     └─ 确认需 5 V 的传感器 / 显示模块（另核信号电平）
+-MaixCAM2：独立供电；I2C7 A8/SCL → F407 PB10/I2C2_SCL；A9/SDA → PB11/I2C2_SDA；共地
++MaixCAM2：独立供电；I2C7 A8/SCL → F407 PF1/I2C2_SCL；A9/SDA → PF0/I2C2_SDA；共地
+ 全部 GND 相连；电机大电流回路直接返回电源分配点
+ ```
+ 
+@@ -134,17 +136,17 @@
+ 
+ 2026-10-04 用户反馈：“左轮的确能转了，并且也符合要求”，据此记录 **左轮上述开环转动流程实测通过**；没有编码器计数/RPM/负载/闭环数据，不能把这些也写为通过。
+ 
+-调试变量：`left_test_state`（0 等待，1 加速，2 保持，3 减速，4 完成）、`left_pwm_permille`（500=50%）、`left_encoder_count`、`left_encoder_delta`、`left_encoder_position`。当前视觉 I2C2 接收已启动并实测；右轮 PWM、步进 PWM、OLED、速度 PID 和巡线应用仍未启动。
++调试变量：`left_test_state`（0 等待，1 加速，2 保持，3 减速，4 完成）、`left_pwm_permille`（500=50%）、`left_encoder_count`、`left_encoder_delta`、`left_encoder_position`。当前工程已启动视觉I2C2接收；旧PB10/PB11接法已有实测，PF1/PF0新接法未烧录、未实测；右轮 PWM、步进 PWM、OLED、速度 PID 和巡线应用仍未启动。
+ 
+ 整车集成前应把自动左轮测试隔离为专用测试模式，并实现按键启动/停止；在改好之前，每次复位都按“左轮会自动转动”处理。两轮由统一驱动层管理 STBY，单轮停转不要无意禁用另一轮。原验证代码备份：[修改前 main.c](../tmp/cubeide/left-motor-before/main.c)；原外设工程备份：[Followline_before_GPIO.zip](../tmp/cubeide/Followline_before_GPIO.zip)。
+ 
+ ## 6. 视觉 I2C 通信协议
+ 
+-来源：[MaixVision/main.py](../MaixVision/main.py)、`Followline/Core/Src/i2c.c` 与 `main.c`；Sipeed [I2C 文档](https://wiki.sipeed.com/maixpy/doc/zh/peripheral/i2c.html)与[引脚复用文档](https://wiki.sipeed.com/maixpy/doc/en/peripheral/pinmap.html)。当前目标设备是 MaixCAM2：相机作 I2C 主机，使用官方映射 I2C7（A8=SCL、A9=SDA）；F407 作从机，使用 I2C2（PB10=SCL、PB11=SDA，AF4），7 位地址 `0x12`，总线频率 100 kHz。每次视觉结果为一笔 13 字节 I2C 写事务。较早 MaixCAM/MaixCAM-Pro 分支在相机程序中保留 I2C5（A15=SCL、A27=SDA），不改变当前 MaixCAM2 接线。
+-
+-接线按信号名对应：`MaixCAM2 A8/SCL → F407 PB10/SCL`、`A9/SDA → PB11/SDA`、两板 GND 共地。SCL/SDA 开漏总线需上拉至 3.3 V；先确认板上已有上拉再决定是否在 PCB 增加，不能上拉至 5 V。相机独立供电，不将排针电源正端与 F407 电源正端互接。具体连接器物理方向按官方针脚图核对，不能只凭线束颜色或插头观察面猜针序。
+-
+-F407 I2C2 以中断方式接收固定长度数据，检查帧头和 XOR 校验后更新 `vision_data_valid`、`vision_position_centi_cm`、`vision_velocity_deci_pixel_s`、`vision_quality_percent`、`vision_camera_time_ms`。接收与解析已在实物链路验证，当前滚球控制逻辑尚未读取这些变量。
++来源：[MaixVision/main.py](../MaixVision/main.py)、`Followline/Core/Src/i2c.c` 与 `main.c`；Sipeed [I2C 文档](https://wiki.sipeed.com/maixpy/doc/zh/peripheral/i2c.html)与[引脚复用文档](https://wiki.sipeed.com/maixpy/doc/en/peripheral/pinmap.html)。当前目标设备是 MaixCAM2：相机作 I2C 主机，使用官方映射 I2C7（A8=SCL、A9=SDA）；F407 作从机，使用 I2C2（PF1=SCL、PF0=SDA，AF4），7 位地址 `0x12`，总线频率 100 kHz。每次视觉结果为一笔 13 字节 I2C 写事务。较早 MaixCAM/MaixCAM-Pro 分支在相机程序中保留 I2C5（A15=SCL、A27=SDA），不改变当前 MaixCAM2 接线。
++
++接线按信号名对应：`MaixCAM2 A8/SCL → F407 PF1/SCL`、`A9/SDA → PF0/SDA`、两板 GND 共地。SCL/SDA 开漏总线需上拉至 3.3 V；先确认板上已有上拉再决定是否在 PCB 增加，不能上拉至 5 V。相机独立供电，不将排针电源正端与 F407 电源正端互接。具体连接器物理方向按官方针脚图核对，不能只凭线束颜色或插头观察面猜针序。
++
++F407 I2C2 以中断方式接收固定长度数据，检查帧头和 XOR 校验后更新 `vision_data_valid`、`vision_position_centi_cm`、`vision_velocity_deci_pixel_s`、`vision_quality_percent`、`vision_camera_time_ms`。接收与解析在旧PB10/PB11实物链路已验证；PF1/PF0新接法待烧录和验收，当前滚球控制逻辑尚未读取这些变量。
+ 
+ | 字节偏移 | 长度 | 内容 |
+ |---|---:|---|
+@@ -190,8 +192,8 @@
+ | `vision_i2c_bad_frame_count` / `vision_i2c_error_count` | 协议坏帧 / 外设接收错误累计数 |
+ 
+ **当前 A8/A9 切换（2026-10-16，代码已实现、新接线待实测）：** 按用户要求改用 I2C7，
+-`I2C_BUS_ID=7`、`A8=I2C7_SCL`、`A9=I2C7_SDA`。F407 I2C2、PB10/PB11、
+-地址0x12、100 kHz和13字节协议保持原配置，F407不需要因本次换口重新烧录。
++`I2C_BUS_ID=7`、`A8=I2C7_SCL`、`A9=I2C7_SDA`。F407 I2C2、PF1/PF0、
++地址0x12、100 kHz和13字节协议保持。相机程序不需因F407换脚修改；本次F407由PB10/PB11迁至PF1/PF0，后续须烧录新固件才能在新脚工作，本轮未烧录。
+ 相机端继续在媒体初始化后重设当前引脚。A8/A9是MaixCAM2引脚，不是F407的PA8/PA9。
+ 断电换线后在MaixVision运行全部文件，确认 `I2C7 0x12 OK` 与STM32收帧计数增长，
+ 再将新接法标为通过。官方映射见[Sipeed pinmap源码](https://github.com/sipeed/MaixCDK/blob/main/components/peripheral/port/maixcam2/maix_pinmap.cpp)。
+--- a/docs/GPIO资源与接线方案.md
++++ b/docs/GPIO资源与接线方案.md
+@@ -1,4 +1,6 @@
+ # F407ZGT6 GPIO 资源与 H 题接线建议
++
++> **视觉I2C接线修订（2026-10-16，当前有效）：** MaixCAM2 A8/SCL→F407 PF1/I2C2_SCL，A9/SDA→PF0/I2C2_SDA；GND共地、上拉至3.3V。PB10/PB11释放，仍用I2C2/AF4、100kHz、0x12及原协议。相机程序保持；F407新接法未烧录、待实测。
+ 
+ > **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+@@ -124,7 +126,7 @@
+ 
+ ### 视觉设备、调试及题目附加接口
+ 
+-MaixVision 是电脑端开发工具，实际与 F407 接线的是 MaixCAM2 硬件。当前配置使用 MaixCAM2 排针上的 I2C7：A8 为 SCL、A9 为 SDA；MaixCAM2 为 I2C 主机，100 kHz。F407 使用 I2C2 从机，地址 `0x12`（7 位），PB10 为 SCL、PB11 为 SDA，AF4。每次写入一帧 13 字节数据，仍以 AA 55 开头。
++MaixVision 是电脑端开发工具，实际与 F407 接线的是 MaixCAM2 硬件。当前配置使用 MaixCAM2 排针上的 I2C7：A8 为 SCL、A9 为 SDA；MaixCAM2 为 I2C 主机，100 kHz。F407 使用 I2C2 从机，地址 `0x12`（7 位），PF1 为 SCL、PF0 为 SDA，AF4。每次写入一帧 13 字节数据，仍以 AA 55 开头。
+ 
+ 旧 A1/A0 接线已通过连续收帧验证。当前按用户要求改为 A8/A9 的 I2C7，新接法待实测。此前2026-10-16 的写入失败由相机初始化与早期 I2C6
+ 配置顺序冲突引起，在媒体初始化结束后重设 A1/A0 即恢复；没有因本次故障改线。
+@@ -132,8 +134,8 @@
+ 
+ | 功能 | F407 GPIO | 接线 / 配置 |
+ |---|---|---|
+-| 视觉 I2C SCL | PB10 | I2C2_SCL，AF4，开漏；接 MaixCAM2 排针 A8/I2C7_SCL |
+-| 视觉 I2C SDA | PB11 | I2C2_SDA，AF4，开漏；接 MaixCAM2 排针 A9/I2C7_SDA |
++| 视觉 I2C SCL | PF1 | I2C2_SCL，AF4，开漏；接 MaixCAM2 排针 A8/I2C7_SCL |
++| 视觉 I2C SDA | PF0 | I2C2_SDA，AF4，开漏；接 MaixCAM2 排针 A9/I2C7_SDA |
+ | 视觉总线参考地 | GND | MaixCAM2 GND 与 F407 GND 相连；相机独立供电，不连接两板电源正端 |
+ | 调试串口 TX，预留 | PG14 | USART6_TX，AF8 → USB 转串口 RX |
+ | 调试串口 RX，预留 | PG9 | USART6_RX，AF8 ← USB 转串口 TX |
+@@ -195,7 +197,7 @@
+ |---|---|---|
+ | USART1，AF7 | PA9/PA10，或 PB6/PB7 | 暂不用；PB6/PB7 已接编码器 |
+ | USART2，AF7 | PA2/PA3，或 PD5/PD6 | PD5/PD6及PA2/PA3当前空闲，可择一组；不做循迹预留 |
+-| USART3，AF7 | PB10/PB11，或 PC10/PC11，或 PD8/PD9 | 当前不启用；PB10/PB11用于视觉I2C2，不能复用；PD8/PD9现已释放 |
++| USART3，AF7 | PB10/PB11，或 PC10/PC11，或 PD8/PD9 | 当前不启用；三组TX/RX引脚均未分配，择一组；不是三路串口 |
+ | UART4，AF8 | PA0/PA1，或 PC10/PC11 | 暂不用；PA0/PA1 已接编码器，PC10 照片中为独立焊点 |
+ | UART5，AF8 | PC12/PD2 | 暂不用；PD2 已接 TB6612 BIN1，使用时须调整 |
+ | USART6，AF8 | PC6/PC7，或 PG14/PG9 | 调试使用 PG14/PG9；PC6 已接 MS42CG PWM 反馈 |
+@@ -203,7 +205,7 @@
+ | 总线 / 模拟资源 | 常用引脚 | 主方案影响 |
+ |---|---|---|
+ | I2C1，AF4 | PB6/7 或 PB8/9（SCL/SDA） | 选 PB8/9，避开步进编码器 |
+-| I2C2，AF4 | PB10/11 或 PF1/0（SCL/SDA） | 视觉使用 PB10/SCL、PB11/SDA，F407 为从机；OLED 仍用 I2C1 PB8/PB9 |
++| I2C2，AF4 | PB10/11 或 PF1/0（SCL/SDA） | 视觉使用 PF1/SCL、PF0/SDA；PB10/PB11现空闲，仅是同一I2C2的替代脚，F407 为从机；OLED 仍用 I2C1 PB8/PB9 |
+ | I2C3，AF4 | PA8/PC9（SCL/SDA） | 可预留 |
+ | SPI1，AF5 | PA5/PA6/PA7，或 PB3/PB4/PB5（SCK/MISO/MOSI） | 第一组当前空闲；第二组与右轮编码器冲突，且涉及调试复用 |
+ | SPI2，AF5 | PB13/PB14/PB15（SCK/MISO/MOSI） | 可留给 TFT；NSS 可用普通 GPIO 控制 |
+@@ -247,7 +249,7 @@
+ 2. TB6612 的每通道 1.2 A、单脉冲 3.2 A 属于额定边界；3.2 A 对应 10 ms 单脉冲，不能按可持续电流选型。还需按工作范围、PWM 占空比、双通道同时工作和模块散热评估。无法从照片断定这两个减速电机适配 TB6612。
+ 3. 电机动力供电、步进供电和逻辑供电分别按需要设计。动力电流不要经过 F407 的细排针地线再返回电池；使用低阻回路，逻辑参考地与电源地合理汇接，并靠近驱动模块放置去耦和储能电容。
+ 4. 编码器供电电压、输出形式和线序按型号确认。A/B 为开漏时可在允许条件下上拉到 3.3 V；5 V 推挽输出按 GPIO 数据手册逐脚核对，必要时电平转换；差分输出必须先接收转换。
+-5. MaixCAM2 I2C7 与 F407 I2C2 均为 3.3 V 逻辑：A8/SCL 接 PB10/SCL，A9/SDA 接 PB11/SDA，两板共地；I2C 上拉到 3.3 V，核对现有上拉后再增设。视觉设备独立供电，不连接两板电源正端，也不可把 I2C 上拉到 5 V。
++5. MaixCAM2 I2C7 与 F407 I2C2 均为 3.3 V 逻辑：A8/SCL 接 PF1/SCL，A9/SDA 接 PF0/SDA，两板共地；I2C 上拉到 3.3 V，核对现有上拉后再增设。视觉设备独立供电，不连接两板电源正端，也不可把 I2C 上拉到 5 V。
+ 6. 上电默认让 TB6612 STBY 低、STEP 无脉冲，步进 EN 处于驱动器定义的安全状态，检查输入和限位后再使能。若模块把 STBY 硬接为高，需要按实际电路调整。
+ 
+ ## 七、接线后验证顺序
+--- a/docs/总任务表.md
++++ b/docs/总任务表.md
+@@ -1,4 +1,6 @@
+ # 总任务表：从单模块验证到巡线与 H 题整机
++
++> **视觉I2C接线修订（2026-10-16，当前有效）：** MaixCAM2 A8/SCL→F407 PF1/I2C2_SCL，A9/SDA→PF0/I2C2_SDA；GND共地、上拉至3.3V。PB10/PB11释放，仍用I2C2/AF4、100kHz、0x12及原协议。相机程序保持；F407新接法未烧录、待实测。
+ 
+ > **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+@@ -18,7 +20,7 @@
+ | D03 | 左轮 TB6612 开环驱动 | **实测通过** | 用户确认慢慢升至约 50% PWM，再减至 0，表现符合本次测试要求 | 正反转、负载、速度闭环与长期温升 |
+ | D04 | 左轮编码器读取 | 已实现，未验收 | TIM2 启动；原始计数、增量、累计位置调试变量已实现 | A/B 波形、方向、整圈 CPR、RPM 与计数准确性 |
+ | D05 | 右轮、步进、限位、循迹、显示、串口等 | 已配置，未运行验收 | GPIO/定时器/串口/DMA/I2C/ADC 初始化已有 | 应用驱动、运行启动、逻辑与实测 |
+-| D06 | 视觉代码与数据链路 | 旧I2C6通信/位置显示已验证；当前I2C7待实测 | MaixCAM2端已按用户要求改为 I2C7：A8/SCL、A9/SDA；F407仍用I2C2/PB10/PB11；[历史实测](../runs/2026-10-16_i2c_link/README.md)仅对应A1/A0 | 换线后验证I2C7连续收帧，随后标定、异常恢复及完整图传验收 |
++| D06 | 视觉代码与数据链路 | 旧I2C6通信/位置显示已验证；当前I2C7待实测 | MaixCAM2端已按用户要求改为 I2C7：A8/SCL、A9/SDA；F407仍用I2C2/PF1/PF0；[历史实测](../runs/2026-10-16_i2c_link/README.md)仅对应A1/A0 | 换线后验证I2C7连续收帧，随后标定、异常恢复及完整图传验收 |
+ | D07 | 电源规划与器材基础 | 文档已有，整机供电未验收 | 已有电池照片、MP1584EN、开发板、多块 OLED；用户已确认 MS42CG/D36A 方案及循迹模块符合要求 | 型号参数、库存/到货、动力电流预算与负载实测 |
+ 
+ **现阶段还不能说“已能巡线”或“已能直走”。左轮转动通过不等于编码器、双轮闭环、步进或滚球控制通过。**
+@@ -105,7 +107,7 @@
+ 
+ | ID / 优先级 | 任务 | 状态 / 建议负责人 | 依赖 | 交付物与验收 |
+ |---|---|---|---|---|
+-| V01 / P1 | MaixCAM2 排针 A8/A9 的 I2C7 接线、供电和安装视场 | 新接线待实测 / C | E01 | A8/SCL→F407 PB10，A9/SDA→PB11，GND共地；3.3V信号上拉；核对安装视场；旧A1/A0接线已有历史验收 |
++| V01 / P1 | MaixCAM2 排针 A8/A9 的 I2C7 接线、供电和安装视场 | 新接线待实测 / C | E01 | A8/SCL→F407 PF1，A9/SDA→PF0，GND共地；3.3V信号上拉；核对安装视场；旧A1/A0接线已有历史验收 |
+ | V02 / P1 | F407 I2C2接收13字节帧；重新验证相机I2C7换口 | 解析有旧I2C6实测；当前I2C7链路待验收 / C | V01、U01 | 换线并运行全部文件，确认I2C7 0x12 OK及STM32计数/时间戳递增；保留协议单位；后续验收错帧/断线/复位恢复和有球位置日志 |
+ | V03 / P2 | 当前摆杆重做物理位置标定、正负方向、延迟与速度单位 | 待做 / C | V02、M05 | 在 0、±5 cm 及多个位置对照尺标；速度由像素/s转换为物理量或由位置差分；报告误差和更新周期 |
+ | V04 / P2 | 球识别鲁棒性与失球处理 | 已有算法、待整车验证 / C | V03 | 空槽、反光、阴影、运动模糊、遮挡测试；输出有效标志/质量；规定丢球时的受限动作或停机策略 |
+--- a/docs/电源分配与PCB设计建议.md
++++ b/docs/电源分配与PCB设计建议.md
+@@ -1,4 +1,6 @@
+ # 12 V 锂电池系统：电源分配与 PCB 设计建议
++
++> **视觉I2C接线修订（2026-10-16，当前有效）：** MaixCAM2 A8/SCL→F407 PF1/I2C2_SCL，A9/SDA→PF0/I2C2_SDA；GND共地、上拉至3.3V。PB10/PB11释放，仍用I2C2/AF4、100kHz、0x12及原协议。相机程序保持；F407新接法未烧录、待实测。
+ 
+ > **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+@@ -64,7 +66,7 @@
+ | MS42CG 编码器 | VCC 接 3V3_LOGIC、GND 接 GND | 用户手册指定 3.3 V；A/B/PWM/Z 是反馈信号 |
+ | 循迹模块 | 专用接口提供实际需要的电压 | 若输出为 5 V 模拟量，须分压/缓冲后进入 ADC；不能直接送 PF3～PF10 |
+ | OLED | 优先选确认支持 3.3 V 的一块，接 3V3_LOGIC | 检查屏上 I2C 上拉；SCL/SDA 上拉到 3.3 V。多块屏不需要都装到车上 |
+-| 视觉设备 | 当前保持独立供电 | MaixCAM2 A1/SCL→F407 PB10/I2C2_SCL，A0/SDA→PB11/I2C2_SDA；共地，I2C 上拉到 3.3 V；不要连两套电源的正输出 |
++| 视觉设备 | 当前保持独立供电 | MaixCAM2 A8/SCL→F407 PF1/I2C2_SCL，A9/SDA→PF0/I2C2_SDA；共地，I2C 上拉到 3.3 V；不要连两套电源的正输出 |
+ 
+ 循迹供电端如想保留 3.3/5 V 兼容性，可使用只装一个位置的焊桥/选择跳线，并在丝印标出。不要把两个电压同时接到同一 VCC。传感器输出的电平适配与供电选择是两个独立问题。
+ 
+--- a/docs/PCB补图与空闲GPIO资源盘点.md
++++ b/docs/PCB补图与空闲GPIO资源盘点.md
+@@ -1,8 +1,10 @@
+ # PCB补图与空闲GPIO资源盘点
++
++> **视觉I2C接线修订（2026-10-16，当前有效）：** MaixCAM2 A8/SCL→F407 PF1/I2C2_SCL，A9/SDA→PF0/I2C2_SDA；GND共地、上拉至3.3V。PB10/PB11释放，仍用I2C2/AF4、100kHz、0x12及原协议。相机程序保持；F407新接法未烧录、待实测。
+ 
+ > **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+-日期：2026-10-16。按当前Followline.ioc和用户已发的整图/局部图整理。本表已随步进控制口PE6/PE4/PE2修订更新；其余扩展接口仍只是候选，没有启用新驱动。引脚号均为PAx/PBx等GPIO名称；不是U3开发板符号的自定义针号，也不是芯片封装脚号。
++日期：2026-10-16。按当前Followline.ioc和用户已发的整图/局部图整理。本表已随步进PE6/PE4/PE2及视觉PF1/PF0修订更新；其余扩展接口仍只是候选，没有启用新驱动。引脚号均为PAx/PBx等GPIO名称；不是U3开发板符号的自定义针号，也不是芯片封装脚号。
+ 
+ ## 1. 当前基线与图上已有内容
+ 
+@@ -11,7 +13,7 @@
+ - 步进驱动：PE6/TIM9_CH2为STEP，PE4/DIR，PE2/EN。
+ - 循迹P2：2=PF3/OUT、3=PF5/AD0、4=PF6/AD1、5=PF4/AD2，1=GND、6=5V。此前截图仍标PD8～PD11，需在EDA工程同步。
+ - OLED：PB8/SCL、PB9/SDA；按键PG0/RUN、PG1/MODE已画出。
+-- MaixCAM：F407 PB10/SCL、PB11/SDA，I2C2从机；相机A8/SCL、A9/SDA。调试串口PG14/TX、PG9/RX；电池检测PC0。
++- MaixCAM：F407 PF1/SCL、PF0/SDA，I2C2从机；相机A8/SCL、A9/SDA。调试串口PG14/TX、PG9/RX；电池检测PC0。
+ 
+ ## 2. 已规划但在整图尚未看到的接口
+ 
+@@ -22,7 +24,7 @@
+ | 必须补齐 | D36A步进驱动控制口 | PE6/STEP、PE4/DIR、PE2/EN、GND | 编码器P1不是驱动口；按D36A真实端子和输入门限决定接口电路，不能把GPIO直接当电机动力输出 |
+ | 必须补齐 | 下限位/原点 | PG3、GND | 普通机械开关按当前上拉、动作拉低设计；若是供电传感器再加所需电源和电平电路 |
+ | 必须补齐 | 上限位 | PG4、GND | 同上，Z相不能代替行程限位 |
+-| 按计划后补 | MaixCAM I2C | PB10/SCL、PB11/SDA、GND | 用户已说明最后接；两端信号上拉至3.3V，核对已有上拉；相机独立供电，不连接两板电源正端 |
++| 按计划后补 | MaixCAM I2C | PF1/SCL、PF0/SDA、GND | 用户已说明最后接；两端信号上拉至3.3V，核对已有上拉；相机独立供电，不连接两板电源正端 |
+ | 建议补齐 | 电池检测分压与RC | PC0/ADC1_IN10、GND、电池网 | 必须经合适分压，满充和瞬态不超过ADC允许范围；不能把电池正端直接连PC0 |
+ | 建议补齐 | USART6调试口 | PG14/TX、PG9/RX、GND | 3.3V逻辑串口；收发交叉，不能直连RS232电平 |
+ | 确保可接触 | SWD | PA13/SWDIO、PA14/SWCLK、GND、3.3V参考，必要时NRST | 若开发板已有可插接SWD口，不必重复；NRST不是普通GPIO |
+@@ -65,16 +67,17 @@
+ |---|---|---|---|
+ | I2C | I2C3 | PA8=SCL、PC9=SDA | 完整空闲，可引出新的独立硬件总线；上拉3.3V |
+ | I2C | I2C1 | PB8=SCL、PB9=SDA | 已给OLED；地址、电平和总线负载合适时可再接设备，不算新增独立总线 |
+-| I2C | I2C2 | PB10=SCL、PB11=SDA | 已给MaixCAM，F407当前作从机；不能直接按F407主机传感器总线使用 |
+-| I2C | I2C2备选脚 | PF1=SCL、PF0=SDA | GPIO未占用，但仍是同一I2C2外设，不能与PB10/PB11当两条独立总线 |
++| I2C | I2C2 | PF1=SCL、PF0=SDA | 已给MaixCAM，F407当前作从机；不能直接按F407主机传感器总线使用 |
++| I2C | I2C2备选脚 | PB10=SCL、PB11=SDA | 两脚现已释放，但仍是同一I2C2外设，不能与PF1/PF0当两条独立总线 |
+ | UART | USART1 | PA9=TX、PA10=RX | 两脚未被工程分配，但PA9需检查板载USB VBUS连接后再用 |
+ | UART | USART2 | PD5=TX、PD6=RX，或PA2=TX、PA3=RX | 两组均完整空闲，择一；PA2/PA3方案与TIM5 PWM互斥 |
+-| UART | USART3 | PD8=TX、PD9=RX | 循迹迁出后完整空闲，适合备用串口；也可选PC10/PC11，但只能选择一组 |
++| UART | USART3 | PB10=TX、PB11=RX；或PD8/PD9、PC10/PC11 | 三组均未分配，只能选一组；外设仍是一组USART3 |
+ | UART | UART4 | PC10=TX、PC11=RX | 完整空闲，与SPI3、USART3的PC10/PC11方案互斥 |
+ | UART | UART5 | PC12=TX、PD2=RX | PC12空闲，PD2已给TB6612 BIN1；当前不能直接引出完整收发口 |
+ | UART | USART6 | PG14=TX、PG9=RX | 已配置调试用途，不算空闲外设，建议补接口 |
+ | SPI | SPI1 | PA5=SCK、PA6=MISO、PA7=MOSI；CS可用PA4或其他空闲输出 | 完整空闲；PA6/PA7若选TIM13/14则冲突，改用PF8/PF9可避开；PA4/5也与DAC互斥 |
+ | SPI | SPI2 | PB13=SCK、PB14=MISO、PB15=MOSI；CS可用PB12 | 完整空闲；PB14/15与TIM12互斥，PB12/13与CAN2互斥 |
++| SPI | SPI2替代组合 | PB10=SCK、PC2=MISO、PC3=MOSI；CS可用PE7 | 同一SPI2，不能多算一组；可避开TIM12和CAN2，与USART3的PB10/11方案及PC2/3的ADC用途互斥 |
+ | SPI | SPI3 | PC10=SCK、PC11=MISO、PC12=MOSI；CS可用PE7等 | 完整空闲；与UART4及部分USART3/UART5方案互斥 |
+ | CAN | CAN2 | PB12=RX、PB13=TX | 引脚完整空闲；必须加合适收发器，不能GPIO直连CANH/CANL |
+ | CAN | CAN1 | PA11=RX、PA12=TX | 与USB预留冲突；其他候选PB8/9、PD0/1也已被OLED/电机占用，不优先预留 |
+@@ -92,11 +95,11 @@
+ | 端口 | 当前未分配GPIO | 数量 |
+ |---|---|---:|
+ | GPIOA | PA2、PA3、PA4、PA5、PA6、PA7、PA8、PA9、PA10、PA11、PA12、PA15 | 12 |
+-| GPIOB | PB0、PB1、PB2、PB3、PB12、PB13、PB14、PB15 | 8 |
++| GPIOB | PB0、PB1、PB2、PB3、PB10、PB11、PB12、PB13、PB14、PB15 | 10 |
+ | GPIOC | PC1、PC2、PC3、PC4、PC5、PC7、PC8、PC9、PC10、PC11、PC12、PC13、PC14、PC15 | 14 |
+ | GPIOD | PD5、PD6、PD7、PD8、PD9、PD10、PD11、PD12、PD13、PD14、PD15 | 11 |
+ | GPIOE | PE0、PE1、PE3、PE5、PE7、PE8、PE10、PE12、PE13、PE14、PE15 | 11 |
+-| GPIOF | PF0、PF1、PF2、PF7、PF8、PF9、PF10、PF11、PF12、PF13、PF14、PF15 | 12 |
++| GPIOF | PF2、PF7、PF8、PF9、PF10、PF11、PF12、PF13、PF14、PF15 | 10 |
+ | GPIOG | PG2、PG6、PG7、PG8、PG10、PG11、PG12、PG13、PG15 | 9 |
+ | GPIOH | PH0、PH1 | 2 |
+ 
+@@ -120,4 +123,4 @@
+ - 用户最初整图及最新编码器/循迹局部图；没有可编辑EDA网表或完整板载电路图，不能声称ERC/DRC或板载占用全部通过。
+ - [ST数据手册DS8626 Rev12](https://www.st.com.cn/resource/en/datasheet/stm32f405rg.pdf)：Table2、Table7、Table9的封装资源和复用映射。
+ - [ST参考手册RM0090](https://www.st.com/resource/en/reference_manual/dm00031020-stm32f4xxx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)：定时器和共享时基约束。
+-- 当前.ioc SHA-256：375f5e70536edc2a424e55768ebbe65e864e673ca567985db5c17123524416c5。本资源盘点已随步进PE接口修订更新；当前代码构建证据见[步进修订记录](../runs/2026-10-16_step_en_pe2/README.md)。未烧录或做硬件测量。
++- 当前.ioc SHA-256：c1b5a4c98d6168e1b3a9098d5d22f7445e5a931d41ce6f0218c9b406744ca0fe。本资源盘点已随步进PE接口修订更新；当前代码构建证据见[视觉PF接口修订记录](../runs/2026-10-16_vision_pf10/README.md)。未烧录或做硬件测量。
+--- a/MaixVision/README.md
++++ b/MaixVision/README.md
+@@ -1,4 +1,6 @@
+ # 混合钢珠位置识别
++
++> **视觉I2C接线修订（2026-10-16，当前有效）：** MaixCAM2 A8/SCL→F407 PF1/I2C2_SCL，A9/SDA→PF0/I2C2_SDA；GND共地、上拉至3.3V。PB10/PB11释放，仍用I2C2/AF4、100kHz、0x12及原协议。相机程序保持；F407新接法未烧录、待实测。
+ 
+ 这是面向 MaixCAM、MaixCAM Pro 和 MaixCAM2 的 NPU + CPU 混合版本。
+ 它保留 YOLO 的语义识别能力，同时解决纯 OpenCV 全图圆检测卡顿、对绝对
+@@ -31,11 +33,11 @@
+ 
+ 发送接口位于 `main.py` 的 `send_ball_result()`。当前 MaixCAM2 使用 I2C7 主机
+ (A8=SCL、A9=SDA)，将每帧 13 字节数据写到 F407 I2C2 从机地址 `0x12`
+-(7 位，100 kHz)。F407 端接 PB10/SCL、PB11/SDA，另需共地并将总线按 3.3 V
++(7 位，100 kHz)。F407 端接 PF1/SCL、PF0/SDA，另需共地并将总线按 3.3 V
+ 上拉。本应用只发送视觉数据，不参与运动控制。
+ 
+ 2026-10-16 按用户要求由侧边六针口 A1/A0 的 I2C6 改为排针 A8/A9 的 I2C7。
+-当前代码与诊断脚本已切换，新引脚尚待换线后实测；F407 PB10/PB11、地址和帧格式不变。
++相机代码与诊断脚本保持I2C7/A8/A9。本次仅F407接收脚由PB10/PB11改为PF1/PF0，仍是I2C2，地址和帧格式保持；F407需后续烧录本次固件，新接法待实测。
+ 
+ 此前的 **I2C6 / A1/A0** 已在真实 MaixCAM2、F407 和 ST-Link 上验证：相机连续发送，
+ F407 收帧计数和相机时间戳持续增长，电脑经 SWD 读回，坏帧和接收错误均为 0。
+@@ -71,8 +73,8 @@
+ 
+ | MaixCAM2 排针 | F407 | 信号 |
+ |---|---|---|
+-| A8 | PB10 | I2C7_SCL → I2C2_SCL |
+-| A9 | PB11 | I2C7_SDA → I2C2_SDA |
++| A8 | PF1 | I2C7_SCL → I2C2_SCL |
++| A9 | PF0 | I2C7_SDA → I2C2_SDA |
+ | GND | GND | 共地 |
+ 
+ SCL/SDA 不交叉；信号上拉电压为3.3 V。两块板按各自方案供电，电源正端不互接。
+--- a/PROJECT_HUB.md
++++ b/PROJECT_HUB.md
+@@ -1,4 +1,6 @@
+ # 电子系统设计项目枢纽
++
++> **视觉I2C接线修订（2026-10-16，当前有效）：** MaixCAM2 A8/SCL→F407 PF1/I2C2_SCL，A9/SDA→PF0/I2C2_SDA；GND共地、上拉至3.3V。PB10/PB11释放，仍用I2C2/AF4、100kHz、0x12及原协议。相机程序保持；F407新接法未烧录、待实测。
+ 
+ > **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+@@ -48,19 +50,19 @@
+ 
+ 采购截图是报销清单的原始凭证。现有源码继续保留在上述工程中；机械/电路/PCB成果建议保存到 `hardware/`，新增实测记录保存到 `runs/日期_任务ID/`，有成果时再建目录。
+ 
+-系统分工：F407 读取循迹与编码器 → 双轮速度闭环 / 巡线；MaixCAM2 识别球位置 → I2C7 主机（A8/SCL、A9/SDA）→ F407 I2C2 从机（PB10/PB11、7 位地址 0x12）→ 球位置控制 → D36A 步进电机 → 丝杆升降 → 摆杆倾角。OLED/按键负责模式和计时；图传接收端负责实时画面、录像和回放。**左轮开环转动、旧 A1/A0 接法的 MaixCAM2→F407→电脑视觉数据链路已有实测证据，当前 A8/A9 新接法待验收；用户已确认小球位置正常显示。滚球控制和整车闭环仍是目标功能。** 一块 F407 的已分配资源足够现有需求，不需要另加第二块 F407。
++系统分工：F407 读取循迹与编码器 → 双轮速度闭环 / 巡线；MaixCAM2 识别球位置 → I2C7 主机（A8/SCL、A9/SDA）→ F407 I2C2 从机（PF1/PF0、7 位地址 0x12）→ 球位置控制 → D36A 步进电机 → 丝杆升降 → 摆杆倾角。OLED/按键负责模式和计时；图传接收端负责实时画面、录像和回放。**左轮开环转动、旧 A1/A0 接法的 MaixCAM2→F407→电脑视觉数据链路已有实测证据，当前 A8/A9 新接法待验收；用户已确认小球位置正常显示。滚球控制和整车闭环仍是目标功能。** 一块 F407 的已分配资源足够现有需求，不需要另加第二块 F407。
+ 
+ ## 4. 当前权威状态矩阵
+ 
+ | 对象 | 状态 | 当前证据 | 仍需补充 |
+ |---|---|---|---|
+ | H 题任务、评分要求和场地约束 | 已收录 / 已核对 | [竞赛题目 PDF](./aaaaa题目/H题_车载平衡滚球运动控制系统.pdf)，共 4 页；任务表已列出对应指标 | 最终逐项整机验收 |
+-| F407 外设配置与构建 | 10-04 基线构建已验证；10-16 I2C2 固件收帧实测通过 | [Followline.ioc](./Workspace_电子系统设计/Followline/Followline.ioc)；现为33个应用 GPIO（8-GS为PF3/PF5/PF6/PF4，旧循迹预留已删除），SWD保留；[旧基线构建日志](./tmp/cubeide/left-motor-build.log)及[当前收帧记录](./runs/2026-10-16_i2c_link/after-fix-stlink.jsonl) | 新模块集成后重新构建、烧录并分别验收；本次发送故障修复未改动 F407 源码或重烧固件 |
++| F407 外设配置与构建 | 10-04 基线构建已验证；10-16 I2C2 固件收帧实测通过 | [Followline.ioc](./Workspace_电子系统设计/Followline/Followline.ioc)；现为33个应用 GPIO（8-GS为PF3/PF5/PF6/PF4，旧循迹预留已删除），SWD保留；[旧基线构建日志](./tmp/cubeide/left-motor-build.log)及[历史收帧记录](./runs/2026-10-16_i2c_link/after-fix-stlink.jsonl) | 新模块集成后重新构建、烧录并分别验收；本次发送故障修复未改动 F407 源码或重烧固件 |
+ | 左轮 TB6612 开环测试 | **硬件已验证（用户观察）** | 2026-10-04 用户确认能转且符合 0→约50% PWM→0 的测试要求 | 负载、正反转、速度与温升 |
+ | 左轮编码器 | 已实现，实测待补 | [main.c](./Workspace_电子系统设计/Followline/Core/Src/main.c) 有 TIM2 原始计数、增量、累计位置 | 方向、CPR、回绕、RPM与准确性；不能由转动成功推定计数成功 |
+ | 右轮 / 步进 / 限位 | 已配置，应用待补 | TIM1_CH2、TIM3（右轮编码器）、TIM9、TIM4（步进编码器）、TIM8和GPIO已初始化；MS42CG/D36A已确认选用 | 先步进转动调速，再右轮测试与双轮标定；原厂D36A资料待补 |
+ | 循迹 / 双轮闭环 / 直走 | 8-GS GPIO已配置；扫描/闭环待实现，实测待补 | [8-GS接线](./docs/八路灰度巡线接线.md)：PF5/PF6/PF4地址、PF3数字输入；旧八路并行输入及USART2预留已删除 | 电平/地址选通实测、模块读数、两侧速度闭环、直走、循线与A点停车 |
+-| 视觉 I2C / 电脑读取 | 当前 I2C7/A8/A9 已实现、待换线实测；旧 I2C6/A1/A0 硬件已验证 | 官方映射已核对；[main.py](./MaixVision/main.py)与诊断脚本已改总线7；[旧ST-Link记录](./runs/2026-10-16_i2c_link/after-fix-stlink.jsonl)仍保留 | 断电后 A8→PB10、A9→PB11、GND共地，运行全部文件确认收帧增长；再做异常恢复验收 |
++| 视觉 I2C / 电脑读取 | 当前I2C7/A8/A9→PF1/PF0已配置、未烧录，待换线实测；旧I2C6/A1/A0→PB10/PB11硬件已验证 | 官方映射已核对；[main.py](./MaixVision/main.py)与诊断脚本已改总线7；[旧ST-Link记录](./runs/2026-10-16_i2c_link/after-fix-stlink.jsonl)仍保留 | 断电后 A8→PF1、A9→PF0、GND共地，运行全部文件确认收帧增长；再做异常恢复验收 |
+ | 小球位置显示 / 图传 | **位置显示已验证（用户观察）**；完整图传验收待补 | 2026-10-16 用户放入并移动钢珠后确认“现在有小球位置显示，的确没问题”；[实测记录](./runs/2026-10-16_i2c_link/README.md) | 尺标对照、正负方向和延迟标定；有球移动数值日志；整次录像与回放 |
+ | 球位置控制 | 待实现 / 待验收 | 当前视觉程序发送数据，F407 接收并更新变量，尚未接入滚球执行器控制 | 机构与执行器验收、物理标定、受限控制、静态/动态滚球 |
+ | OLED / 按键 / 电池测压 | 已配置，应用待补 | I2C1、PG0/PG1、ADC1_IN10 | 屏幕型号地址、显示驱动、状态机、分压与低压策略 |
+@@ -81,7 +83,7 @@
+ 
+ ### 视觉通信修订（2026-10-16）
+ 
+-- 当前按用户要求使用 MaixCAM2 排针的 I2C7：A8=SCL、A9=SDA（原侧边六针口 I2C6/A1/A0 已改为历史接法）；F407 使用 I2C2 从机，PB10=SCL、PB11=SDA，地址 `0x12`，100 kHz。OLED 仍保留 I2C1（PB8/PB9）。
++- 当前按用户要求使用 MaixCAM2 排针的 I2C7：A8=SCL、A9=SDA（原侧边六针口 I2C6/A1/A0 已改为历史接法）；F407 使用 I2C2 从机，PF1=SCL、PF0=SDA，地址 `0x12`，100 kHz。OLED 仍保留 I2C1（PB8/PB9）。
+ - 两端交换 13 字节小端帧，包含 AA 55 帧头、有效标志、位置、像素速度、质量、相机毫秒时间戳和 XOR 校验；F407 当前固件已在实物上接收并解析。
+ - 旧 I2C6/A1/A0 故障对照：独立诊断发送 30/30 帧成功；完整视觉程序在相机初始化后写入返回 -14，最后重新配置 A1/A0 为 I2C6 后返回 13。正式程序已在全部相机/显示/WebRTC 初始化后重设引脚，保留现有 I2C 对象；检查负数返回值，提供状态显示和限频恢复。
+ - 电脑使用 ST-Link 的 SWD HOTPLUG 读取 F407 变量，不需要 USB-TTL。入口为[查看STM32视觉数据.cmd](./查看STM32视觉数据.cmd)，过程与限制见[实测记录](./runs/2026-10-16_i2c_link/README.md)。通信验证不等于执行器控制闭环通过。
+@@ -121,6 +123,12 @@
+ ### 步进EN迁至PE2（2026-10-16，当前有效）
+ 
+ - 按用户要求，仅将STEP_EN由PE5改为PE2；STEP=PE6/TIM9_CH2、DIR=PE4保持。PE5释放，PE2不再作为SPI片选候选，相关备用片选建议改PE7。软件配置及当前表格同步，验证见[EN修订记录](./runs/2026-10-16_step_en_pe2/README.md)。未修改PCB工程或烧录；EN极性及运动待验收。
++
++### 视觉I2C2接收脚迁至PF1/PF0（2026-10-16，当前有效）
++
++- SCL由PB10改PF1，SDA由PB11改PF0；I2C2、AF4、100kHz、从机地址0x12与13字节帧协议保持；相机端仍为I2C7/A8/A9，不需要修改相机程序。
++- **构建已验证：** 33个源文件完整编译链接通过，0错误0警告。已同步`.ioc`、GPIO宏、GPIOF时钟、I2C初始化/反初始化、相机接线说明及所有当前配置表。PB10/PB11释放，资源盘点同步更新。验证和备份见[PF视觉接口修订记录](./runs/2026-10-16_vision_pf10/README.md)。
++- 本轮未烧录或修改PCB工程；新固件需后续烧录才能从PF1/PF0接收。旧接法收帧日志不能作为PF新脚硬件验收。
+ 
+ ## 6. 验证与交接记录
+ 
+@@ -167,6 +175,7 @@
+ | 2026-10-16 | 对照截图与当前.ioc整理补图项、可用PWM/I2C/UART/SPI和全部未分配GPIO，修正电源文档旧循迹接口描述 | 只做文档与静态资源盘点；无新增固件配置、构建、烧录或硬件验收 |
+ | 2026-10-16 | 步进控制口最初改PE6/STEP、PE4/DIR、PE5/EN，TIM9输出由CH1切到CH2；释放PA2/PE7/PE8；EN现以下一条PE2修订为准 | 软件配置与构建见步进PE接口修订记录；未修改PCB工程、未烧录或做运动验收 |
+ | 2026-10-16 | 步进EN由PE5迁至PE2，STEP=PE6/TIM9_CH2、DIR=PE4保持；同步软件及当前表格与空闲资源 | 构建与校验见EN修订记录；未修改PCB工程、未烧录 |
++| 2026-10-16 | 视觉I2C2由PB10/PB11迁至PF1/PF0，协议和相机I2C7保持，同步软件/接线/资源表 | 构建与静态核验见PF视觉修订记录；未修改PCB工程、未烧录，新脚实测待补 |
+ 
+ ## 10. 维护规则
+ 

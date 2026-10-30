@@ -1,0 +1,31 @@
+{
+  "date": "2026-10-23",
+  "current_pcb": {
+    "path": "C:\\Users\\27002\\Desktop\\电子系统设计\\PCB\\无美化.epro2",
+    "sha256": "518206fed775364554105e323e54196b0f66cab956c11642fcdd58d80104aa1c"
+  },
+  "beautified_original_present": false,
+  "beautified_saved_source_manifest": "../2026-10-16_pcb_beautified_audit/source_manifest.json",
+  "updated_files": [
+    {
+      "path": "docs/GPIO资源与接线方案.md",
+      "sha256": "baf18bb024d078b330fe27d97894944689a93a8cda22c92c25973dd58ad933ac",
+      "backup": "before/GPIO资源与接线方案.md"
+    },
+    {
+      "path": "docs/PCB补图与空闲GPIO资源盘点.md",
+      "sha256": "d69b30cc98b0309e996794c797c44ed370eecefa4ae5f98fc0716de828abc835",
+      "backup": "before/PCB补图与空闲GPIO资源盘点.md"
+    },
+    {
+      "path": "docs/总配置_不要轻易更改.md",
+      "sha256": "376636c162aaeb55b34473f400d65b7033f72327fb0e826ee5813e5c72a28950",
+      "backup": "before/总配置_不要轻易更改.md"
+    },
+    {
+      "path": "PROJECT_HUB.md",
+      "sha256": "9258d2c762e5a75a7e3a3d4582d0f4df8203a48f579d184692b862770ebddb96",
+      "backup": "before/PROJECT_HUB.md"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+const sharp = require('C:/Users/27002/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp'); sharp(process.argv[2]).png().toFile(process.argv[3]).catch(e=>{console.error(e);process.exit(1);});

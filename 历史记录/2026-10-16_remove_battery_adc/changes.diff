@@ -1,0 +1,697 @@
+--- a/Workspace_电子系统设计/Followline/Followline.ioc
++++ b/Workspace_电子系统设计/Followline/Followline.ioc
+@@ -1,11 +1,4 @@
+ #MicroXplorer Configuration settings - do not modify
+-ADC1.Channel-0\#ChannelRegularConversion=ADC_CHANNEL_10
+-ADC1.IPParameters=Channel-0\#ChannelRegularConversion,Rank-0\#ChannelRegularConversion,SamplingTime-0\#ChannelRegularConversion,NbrOfConversionFlag,NbrOfConversion,master
+-ADC1.NbrOfConversion=1
+-ADC1.NbrOfConversionFlag=1
+-ADC1.Rank-0\#ChannelRegularConversion=1
+-ADC1.SamplingTime-0\#ChannelRegularConversion=ADC_SAMPLETIME_480CYCLES
+-ADC1.master=1
+ CAD.formats=
+ CAD.pinconfig=
+ CAD.provider=
+@@ -101,10 +94,6 @@
+ PB9.Locked=true
+ PB9.Mode=I2C
+ PB9.Signal=I2C1_SDA
+-PC0.GPIOParameters=GPIO_Label
+-PC0.GPIO_Label=BATTERY_SENSE
+-PC0.Locked=true
+-PC0.Signal=ADCx_IN10
+ PC6.GPIOParameters=GPIO_Label
+ PC6.GPIO_Label=ENC_STEP_ABS_PWM
+ PC6.Locked=true
+@@ -215,7 +204,7 @@
+ ProjectManager.UAScriptAfterPath=
+ ProjectManager.UAScriptBeforePath=
+ ProjectManager.UnderRoot=true
+-ProjectManager.functionlistsort=1-SystemClock_Config-RCC-false-HAL-false,2-MX_GPIO_Init-GPIO-false-HAL-true,3-MX_DMA_Init-DMA-false-HAL-true,4-MX_ADC1_Init-ADC1-false-HAL-true,5-MX_I2C1_Init-I2C1-false-HAL-true,6-MX_I2C2_Init-I2C2-false-HAL-true,7-MX_TIM1_Init-TIM1-false-HAL-true,8-MX_TIM3_Init-TIM3-false-HAL-true,9-MX_TIM4_Init-TIM4-false-HAL-true,10-MX_TIM6_Init-TIM6-false-HAL-true,11-MX_TIM7_Init-TIM7-false-HAL-true,12-MX_TIM8_Init-TIM8-false-HAL-true,13-MX_TIM9_Init-TIM9-false-HAL-true,14-MX_USART6_UART_Init-USART6-false-HAL-true,15-MX_TIM2_Init-TIM2-false-HAL-true
++ProjectManager.functionlistsort=1-SystemClock_Config-RCC-false-HAL-false,2-MX_GPIO_Init-GPIO-false-HAL-true,3-MX_DMA_Init-DMA-false-HAL-true,4-MX_I2C1_Init-I2C1-false-HAL-true,5-MX_I2C2_Init-I2C2-false-HAL-true,6-MX_TIM1_Init-TIM1-false-HAL-true,7-MX_TIM3_Init-TIM3-false-HAL-true,8-MX_TIM4_Init-TIM4-false-HAL-true,9-MX_TIM6_Init-TIM6-false-HAL-true,10-MX_TIM7_Init-TIM7-false-HAL-true,11-MX_TIM8_Init-TIM8-false-HAL-true,12-MX_TIM9_Init-TIM9-false-HAL-true,13-MX_USART6_UART_Init-USART6-false-HAL-true,14-MX_TIM2_Init-TIM2-false-HAL-true
+ RCC.AHBCLKDivider=RCC_SYSCLK_DIV1
+ RCC.AHBFreq_Value=168000000
+ RCC.APB1CLKDivider=RCC_HCLK_DIV4
+@@ -251,8 +240,6 @@
+ RCC.VCOInputFreq_Value=1000000
+ RCC.VCOOutputFreq_Value=336000000
+ RCC.VcooutputI2S=96000000
+-SH.ADCx_IN10.0=ADC1_IN10,IN10
+-SH.ADCx_IN10.ConfNb=1
+ SH.GPXTI3.0=GPIO_EXTI3
+ SH.GPXTI3.ConfNb=1
+ SH.GPXTI4.0=GPIO_EXTI4
+@@ -374,30 +361,30 @@
+ Mcu.Pin32=VP_TIM7_VS_ClockSourceINT
+ Mcu.Pin33=VP_TIM8_VS_ClockSourceINT
+ Mcu.Pin34=VP_TIM9_VS_ClockSourceINT
+-Mcu.Pin35=PC0
+-Mcu.Pin36=PA0-WKUP
+-Mcu.Pin37=PF3
+-Mcu.Pin38=PF5
+-Mcu.Pin39=PF6
+-Mcu.Pin40=PF4
+-Mcu.PinsNb=41
+-Mcu.IP0=ADC1
+-Mcu.IP1=DMA
+-Mcu.IP2=TIM4
+-Mcu.IP3=TIM6
+-Mcu.IP4=TIM7
+-Mcu.IP5=TIM8
+-Mcu.IP6=TIM9
+-Mcu.IP7=USART6
+-Mcu.IP8=I2C1
+-Mcu.IP9=I2C2
+-Mcu.IP10=NVIC
+-Mcu.IP11=RCC
+-Mcu.IP12=SYS
+-Mcu.IP13=TIM1
+-Mcu.IP14=TIM2
+-Mcu.IP15=TIM3
+-Mcu.IPNb=16
++Mcu.Pin35=PA0-WKUP
++Mcu.Pin36=PF3
++Mcu.Pin37=PF5
++Mcu.Pin38=PF6
++Mcu.Pin39=PF4
++
++Mcu.PinsNb=40
++Mcu.IP0=DMA
++Mcu.IP1=TIM4
++Mcu.IP2=TIM6
++Mcu.IP3=TIM7
++Mcu.IP4=TIM8
++Mcu.IP5=TIM9
++Mcu.IP6=USART6
++Mcu.IP7=I2C1
++Mcu.IP8=I2C2
++Mcu.IP9=NVIC
++Mcu.IP10=RCC
++Mcu.IP11=SYS
++Mcu.IP12=TIM1
++Mcu.IP13=TIM2
++Mcu.IP14=TIM3
++
++Mcu.IPNb=15
+ PF3.GPIOParameters=GPIO_Label
+ PF3.GPIO_Label=TRACK_OUT
+ PF3.Locked=true
+--- a/Workspace_电子系统设计/Followline/Core/Inc/main.h
++++ b/Workspace_电子系统设计/Followline/Core/Inc/main.h
+@@ -57,8 +57,6 @@
+ /* USER CODE END EFP */
+ 
+ /* Private defines -----------------------------------------------------------*/
+-#define BATTERY_SENSE_Pin GPIO_PIN_0
+-#define BATTERY_SENSE_GPIO_Port GPIOC
+ #define ENC_L_A_Pin GPIO_PIN_0
+ #define ENC_L_A_GPIO_Port GPIOA
+ #define ENC_L_B_Pin GPIO_PIN_1
+--- a/Workspace_电子系统设计/Followline/Core/Src/main.c
++++ b/Workspace_电子系统设计/Followline/Core/Src/main.c
+@@ -18,7 +18,6 @@
+ /* USER CODE END Header */
+ /* Includes ------------------------------------------------------------------*/
+ #include "main.h"
+-#include "adc.h"
+ #include "dma.h"
+ #include "i2c.h"
+ #include "tim.h"
+@@ -304,7 +303,6 @@
+   /* Initialize all configured peripherals */
+   MX_GPIO_Init();
+   MX_DMA_Init();
+-  MX_ADC1_Init();
+   MX_I2C1_Init();
+   MX_I2C2_Init();
+   MX_TIM1_Init();
+--- a/Workspace_电子系统设计/Followline/Core/Inc/stm32f4xx_hal_conf.h
++++ b/Workspace_电子系统设计/Followline/Core/Inc/stm32f4xx_hal_conf.h
+@@ -38,7 +38,7 @@
+ #define HAL_MODULE_ENABLED
+ 
+   /* #define HAL_CRYP_MODULE_ENABLED */
+-#define HAL_ADC_MODULE_ENABLED
++/* #define HAL_ADC_MODULE_ENABLED */
+ /* #define HAL_CAN_MODULE_ENABLED */
+ /* #define HAL_CRC_MODULE_ENABLED */
+ /* #define HAL_CAN_LEGACY_MODULE_ENABLED */
+--- a/docs/总配置_不要轻易更改.md
++++ b/docs/总配置_不要轻易更改.md
+@@ -1,12 +1,14 @@
+ # 总配置：不要轻易更改
+ 
++> **取消电池测压（2026-10-16，当前有效）：** 用户不需要电池测压，PC0/ADC1_IN10预留和ADC1初始化已移除；PC0为未分配备用GPIO。当前32个应用GPIO+2个SWD脚，80个GPIO未被工程分配；其他功能保持。
++
+ > **视觉I2C接线修订（2026-10-16，当前有效）：** MaixCAM2 A8/SCL→F407 PF1/I2C2_SCL，A9/SDA→PF0/I2C2_SDA；GND共地、上拉至3.3V。PB10/PB11释放，仍用I2C2/AF4、100kHz、0x12及原协议。相机程序保持；F407新接法未烧录、待实测。
+ 
+ > **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+ > **编码器接线修订（2026-10-16，当前有效）：** 左轮 A/B 保持 PA0/PA1（TIM2）；右轮 A/B 改为 PB4/PB5（TIM3）；MS42CG 步进编码器 A/B 保持 PB6/PB7（TIM4）。步进 PWM 反馈 PC6/TIM8、Z 相 PG5、两轮 PWM PE9/PE11及视觉 I2C 不变。PA6/PA7 已释放。已按用户更正撤回右轮与步进编码器互换，采用最初的右轮 PB4/PB5 方案，详见[编码器修订记录](../runs/2026-10-16_encoder_restore/README.md)。
+ 
+-> **循迹 PCB 接线基线（2026-10-16，当前有效）：** 8-GS 使用 PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2；P2针序为GND、PF3、PF5、PF6、PF4、5V。PF3为数字输入无上下拉，PF5/PF6/PF4为推挽输出初始000；PD8～PD11释放。旧八路并行输入和USART2预留仍取消，PF7～PF10空闲。现为33个应用GPIO+2个SWD；编码器按页首说明，其他功能保持。当前接线以[八路灰度巡线接线](./八路灰度巡线接线.md)为准。
++> **循迹 PCB 接线基线（2026-10-16，当前有效）：** 8-GS 使用 PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2；P2针序为GND、PF3、PF5、PF6、PF4、5V。PF3为数字输入无上下拉，PF5/PF6/PF4为推挽输出初始000；PD8～PD11释放。旧八路并行输入和USART2预留仍取消，PF7～PF10空闲。现为32个应用GPIO+2个SWD；编码器按页首说明，其他功能保持。当前接线以[八路灰度巡线接线](./八路灰度巡线接线.md)为准。
+ 
+ 
+ 原配置基线日期：2026-10-04；视觉 I2C 修订与实测状态更新：2026-10-16。适用工程：`Workspace_电子系统设计/Followline`。主控：STM32F407ZGT6，LQFP144。维护人：待填写。
+@@ -32,7 +34,7 @@
+ 
+ ## 2. 全部已分配引脚
+ 
+-表中方向以 F407 为参照；A/B 是编码器信号，不是电机动力线。共分配 33 个应用引脚，另保留 2 个 SWD 调试引脚。2026-10-16 为 8-GS 新增 4 脚，删除旧循迹10脚，其余功能不变。
++表中方向以 F407 为参照；A/B 是编码器信号，不是电机动力线。共分配 32 个应用引脚，另保留 2 个 SWD 调试引脚。2026-10-16 为 8-GS 新增 4 脚，删除旧循迹10脚，其余功能不变。
+ 
+ | 模块 / 信号 | F407 引脚 | 外设 / 当前模式 | 接线与约束 |
+ |---|---|---|---|
+@@ -63,7 +65,6 @@
+ | 调试 TX / RX | PG14 / PG9 | USART6，AF8，115200，8N1 | 接 3.3 V TTL 串口设备，收发交叉、共地 |
+ | OLED SCL / SDA | PB8 / PB9 | I2C1，AF4，100 kHz，7 位地址 | 上拉至 3.3 V；上拉电阻可能已在模块上，需核对 |
+ | 启动 / 模式按键 | PG0 / PG1 | 上拉输入 | 按下接 GND；应用消抖与模式逻辑待实现 |
+-| 电池检测 | PC0 | ADC1_IN10 | **必须经分压与必要滤波**，不可直接接电池 |
+ | SWDIO / SWCLK | PA13 / PA14 | SWD | 保留下载调试；连接 GND 与调试器电压参考 |
+ 
+ TB6612 AO1/AO2 接左轮两根动力线，BO1/BO2 接右轮两根动力线，**均不接 MCU GPIO**。每只车轮编码器另有 VCC/GND/A/B；编码器电源需按该电机规格确认，不能接 VM。不得依据线色猜线序。
+@@ -86,7 +87,6 @@
+ | TIM9 | 167 / 999 | 步进脉冲TIM9_CH2预设 1 kHz，CCR2=0；尚未启动；调速需设置频率和非零脉宽 |
+ | TIM6 | 83 / 999 | 1 ms 周期与中断已配置，尚未启动应用调度 |
+ | TIM7 | 83 / 9999 | 10 ms 周期与中断已配置，尚未启动应用调度 |
+-| ADC1 | APB2/4，12 位 | IN10 单次软件触发，480 周期采样；测压应用待实现 |
+ 
+ 频率公式：`f = f_TIM / ((PSC+1) × (ARR+1))`。**不要为步进调速修改 TIM1**；它同时影响左右轮。TIM9 独立负责步进脉冲频率，脉宽与 DIR 建立时间须满足 D36A 手册。编码器 16 位和 32 位回绕处理不能照搬同一种计数宽度，采样间隔内增量必须保持在可正确判断方向的范围内。
+ 
+@@ -126,7 +126,6 @@
+ | MS42CG 编码器 | VCC=3.3 V，GND 共地 | 不接 12 V 或绕组电源 |
+ | D36A / MS42CG 动力 | 独立动力支路，电压与限流按 D36A 和电机规格 | D36A 输入范围、设定电流、细分、3.3 V 接口兼容性待补原厂资料 |
+ | 8-GS / OLED | 8-GS=5 V、85 mA；OLED 按其具体型号 | 接口电平及 I2C 上拉电压不等于模块供电电压；不得将 5 V 上拉直接引入未核对的 MCU 接口 |
+-| 电池 ADC | PC0 经分压/滤波 | 满充及瞬态仍须满足 ADC 输入范围；电阻值、采样标定与低电阈值待定 |
+ 
+ PCB 将动力与逻辑分别布线、驱动器附近去耦，保持完整地参考，减少大电流公共回流压降；不要让电机电流穿过 MCU 的细地线。未来裸芯片板还需 VDD/VDDA/VBAT、VCAP、去耦、BOOT、复位、SWD、电源保护、接口电平、测试点及连接器等最小系统设计。详细分析见 [电源与 PCB 建议](./电源分配与PCB设计建议.md)。
+ 
+--- a/docs/GPIO资源与接线方案.md
++++ b/docs/GPIO资源与接线方案.md
+@@ -1,12 +1,14 @@
+ # F407ZGT6 GPIO 资源与 H 题接线建议
+ 
++> **取消电池测压（2026-10-16，当前有效）：** 用户不需要电池测压，PC0/ADC1_IN10预留和ADC1初始化已移除；PC0为未分配备用GPIO。当前32个应用GPIO+2个SWD脚，80个GPIO未被工程分配；其他功能保持。
++
+ > **视觉I2C接线修订（2026-10-16，当前有效）：** MaixCAM2 A8/SCL→F407 PF1/I2C2_SCL，A9/SDA→PF0/I2C2_SDA；GND共地、上拉至3.3V。PB10/PB11释放，仍用I2C2/AF4、100kHz、0x12及原协议。相机程序保持；F407新接法未烧录、待实测。
+ 
+ > **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+ > **编码器接线修订（2026-10-16，当前有效）：** 左轮 A/B 保持 PA0/PA1（TIM2）；右轮 A/B 改为 PB4/PB5（TIM3）；MS42CG 步进编码器 A/B 保持 PB6/PB7（TIM4）。步进 PWM 反馈 PC6/TIM8、Z 相 PG5、两轮 PWM PE9/PE11及视觉 I2C 不变。PA6/PA7 已释放。已按用户更正撤回右轮与步进编码器互换，采用最初的右轮 PB4/PB5 方案，详见[编码器修订记录](../runs/2026-10-16_encoder_restore/README.md)。
+ 
+-> **循迹 PCB 接线基线（2026-10-16，当前有效）：** 8-GS 使用 PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2；P2针序为GND、PF3、PF5、PF6、PF4、5V。PF3为数字输入无上下拉，PF5/PF6/PF4为推挽输出初始000；PD8～PD11释放。旧八路并行输入和USART2预留仍取消，PF7～PF10空闲。现为33个应用GPIO+2个SWD；编码器按页首说明，其他功能保持。当前接线以[八路灰度巡线接线](./八路灰度巡线接线.md)为准。
++> **循迹 PCB 接线基线（2026-10-16，当前有效）：** 8-GS 使用 PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2；P2针序为GND、PF3、PF5、PF6、PF4、5V。PF3为数字输入无上下拉，PF5/PF6/PF4为推挽输出初始000；PD8～PD11释放。旧八路并行输入和USART2预留仍取消，PF7～PF10空闲。现为32个应用GPIO+2个SWD；编码器按页首说明，其他功能保持。当前接线以[八路灰度巡线接线](./八路灰度巡线接线.md)为准。
+ 
+ 
+ 
+@@ -144,7 +146,6 @@
+ | 外接启动按键 | PG0 | 输入；可用上拉，按键接 GND；软件消抖 |
+ | 外接模式按键，建议 | PG1 | 输入；可用上拉，按键接 GND；软件消抖 |
+ | SWD 下载调试 | PA13、PA14 | SWDIO、SWCLK，保留；调试器还需 GND 和参考电压 |
+-| 电池电压采样，本轮新增 | PC0 | ADC1_IN10；经电阻分压及滤波接入，不能直接接电池 |
+ 
+ 当前方案按 MaixCAM2 排针 A8/A9 配置；旧侧边六针口 A1/A0 的 I2C6 不再作为当前视觉发送口。较早 MaixCAM/MaixCAM-Pro 分支在程序中保留 I2C5（A15/SCL、A27/SDA），它们不是本次 MaixCAM2 的 A8/A9 接法，不能混接。I2C SCL/SDA 不交叉；两板共地，视觉设备仍使用自己的电源。
+ 
+@@ -231,8 +232,7 @@
+ | 8-GS地址与OUT | 4 |
+ | 视觉I2C2 / OLED I2C1 | 4 |
+ | 按键 / USART6调试 | 4 |
+-| 电池ADC | 1 |
+-| 应用合计 | 33 |
++| 应用合计 | 32 |
+ | 另保留SWD | 2 |
+ 
+ 旧循迹8输入和USART2已从当前分配及初始化删除，不设置相应PCB接口。电源和GND不计GPIO。
+--- a/docs/总任务表.md
++++ b/docs/总任务表.md
+@@ -1,10 +1,12 @@
+ # 总任务表：从单模块验证到巡线与 H 题整机
++
++> **取消电池测压（2026-10-16，当前有效）：** 用户不需要电池测压，PC0/ADC1_IN10预留和ADC1初始化已移除；PC0为未分配备用GPIO。当前32个应用GPIO+2个SWD脚，80个GPIO未被工程分配；其他功能保持。
+ 
+ > **视觉I2C接线修订（2026-10-16，当前有效）：** MaixCAM2 A8/SCL→F407 PF1/I2C2_SCL，A9/SDA→PF0/I2C2_SDA；GND共地、上拉至3.3V。PB10/PB11释放，仍用I2C2/AF4、100kHz、0x12及原协议。相机程序保持；F407新接法未烧录、待实测。
+ 
+ > **步进控制口修订（2026-10-16，当前有效）：** STEP=PE6/TIM9_CH2，DIR=PE4，EN=PE2，另接GND；原PA2/PE7/PE8释放。仅迁移驱动控制口，步进编码器PB6/PB7、PC6/PWM、PG5/Z保持。TIM9仍为预设1kHz、初始CCR2=0，应用尚未启动步进。
+ 
+-> **循迹 PCB 接线基线（2026-10-16，当前有效）：** 8-GS 使用 PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2；P2针序为GND、PF3、PF5、PF6、PF4、5V。PF3为数字输入无上下拉，PF5/PF6/PF4为推挽输出初始000；PD8～PD11释放。旧八路并行输入和USART2预留仍取消，PF7～PF10空闲。现为33个应用GPIO+2个SWD；编码器按页首说明，其他功能保持。当前接线以[八路灰度巡线接线](./八路灰度巡线接线.md)为准。
++> **循迹 PCB 接线基线（2026-10-16，当前有效）：** 8-GS 使用 PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2；P2针序为GND、PF3、PF5、PF6、PF4、5V。PF3为数字输入无上下拉，PF5/PF6/PF4为推挽输出初始000；PD8～PD11释放。旧八路并行输入和USART2预留仍取消，PF7～PF10空闲。现为32个应用GPIO+2个SWD；编码器按页首说明，其他功能保持。当前接线以[八路灰度巡线接线](./八路灰度巡线接线.md)为准。
+ 
+ 
+ 更新：2026-10-16。负责人姓名、完成日期由队内填写。本表提供建议分工，没有代表任何队友接受任务。
+@@ -15,7 +17,7 @@
+ 
+ | ID | 项目 | 当前状态 | 已有成果 / 证据 | 尚未完成 |
+ |---|---|---|---|---|
+-| D01 | 一块 F407 的资源分配 | 配置与构建已验证 | 33 个应用引脚 + 2 个 SWD；8-GS 使用PF3/PF5/PF6/PF4；旧循迹10脚预留和上一版PG接口已移除，其余功能保持；无重复；独立构建0错误0警告 | 全部实际板载占用、电气与接线逐项核验；未烧录 |
++| D01 | 一块 F407 的资源分配 | 配置与构建已验证 | 32 个应用引脚 + 2 个 SWD；8-GS 使用PF3/PF5/PF6/PF4；旧循迹10脚预留和上一版PG接口已移除，其余功能保持；无重复；独立构建0错误0警告 | 全部实际板载占用、电气与接线逐项核验；未烧录 |
+ | D02 | CubeIDE 工程 | 构建通过 | 2026-10-04 17:19 左轮版本，0 错误、0 警告；`tmp/cubeide/left-motor-build.log` | 新模块集成后分别重编译与实测 |
+ | D03 | 左轮 TB6612 开环驱动 | **实测通过** | 用户确认慢慢升至约 50% PWM，再减至 0，表现符合本次测试要求 | 正反转、负载、速度闭环与长期温升 |
+ | D04 | 左轮编码器读取 | 已实现，未验收 | TIM2 启动；原始计数、增量、累计位置调试变量已实现 | A/B 波形、方向、整圈 CPR、RPM 与计数准确性 |
+@@ -130,9 +132,8 @@
+ | E01 / P0 | 盘点型号/手册并确认供电与接口电平，测 MP1584EN 5 V | 待核验 / 电气认领 | 无 | 电机电压/启动电流、D36A参数、编码器/循迹/OLED电压与电流表；当前开发板3.3 V不用重复加LDO |
+ | E02 / P0 | 电池动力/逻辑分支、共地、总开关/保险/防反接与接线检查 | 待核验 / 电气认领 | E01 | 线束图与端子标签；大电流不经MCU细线；每个动力模块接入前可独立断开 |
+ | E03 / P1 | 全负载电流、压降、纹波、温升及供电干扰测试 | 待做 / 电气认领 | S03、W06、V01、E02 | 两轮+步进+视觉等同时工作不复位；记录最差启动峰值/持续电流与电池/BMS预算；黑电池标签6 A不等于实测 |
+-| E04 / P2 | 电池 ADC 分压/标定、低压提示和受控停机 | 待做 / 电气+C | E01、U03 | PC0 不过压；满电/低电测量对照万用表；阈值按电池/BMS实际资料确定 |
+ | P01 / P3 | 确定最终 PCB 方案与连接器/线束表，冻结接口 | 待做 / PCB认领 | E03、M07、U04 | 先完成模块验证；裸 F407 vs开发板载板明确，本项目目标为裸F407集成；接口与本文一致 |
+-| P02 / P3 | 画 F407 最小系统和 5 V/3.3 V 电源、动力/信号接口 | 待做 / PCB认领 | P01 | VDD/VDDA/VCAP/BOOT/复位/SWD、去耦、限位/ADC保护与测试点齐全；3.3 V负载预算和USB回灌路径明确 |
++| P02 / P3 | 画 F407 最小系统和 5 V/3.3 V 电源、动力/信号接口 | 待做 / PCB认领 | P01 | VDD/VDDA/VCAP/BOOT/复位/SWD、去耦、限位/外接接口保护与测试点齐全；3.3 V负载预算和USB回灌路径明确 |
+ | P03 / P3 | 核对封装/引脚/极性、ERC及电源/驱动热设计评审 | 待做 / PCB+全队 | P02 | 原理图/BOM/评审清单；用实际D36A接口资料，不按功能名猜电路 |
+ | P04 / P3 | PCB 布局布线、DRC、生产文件与采购打样 | 待做 / PCB认领 | P03 | 动力电流线宽/散热/回流、编码器/串口信号、连接器机械间距核对；DRC通过后输出生产包 |
+ | P05 / P3 | 焊接与分阶段上电：电源→MCU/SWD→传感器→动力 | 待做 / PCB+电气 | P04 | 无负载电压、静态电流和下载先通过；限流供电首次检查；确认无异常后才接电机 |
+--- a/docs/电源分配与PCB设计建议.md
++++ b/docs/电源分配与PCB设计建议.md
+@@ -1,4 +1,6 @@
+ # 12 V 锂电池系统：电源分配与 PCB 设计建议
++
++> **取消电池测压（2026-10-16，当前有效）：** 用户不需要电池测压，PC0/ADC1_IN10预留和ADC1初始化已移除；PC0为未分配备用GPIO。当前32个应用GPIO+2个SWD脚，80个GPIO未被工程分配；其他功能保持。
+ 
+ > **视觉I2C接线修订（2026-10-16，当前有效）：** MaixCAM2 A8/SCL→F407 PF1/I2C2_SCL，A9/SDA→PF0/I2C2_SDA；GND共地、上拉至3.3V。PB10/PB11释放，仍用I2C2/AF4、100kHz、0x12及原协议。相机程序保持；F407新接法未烧录、待实测。
+ 
+@@ -182,7 +184,7 @@
+ 
+ 储能量级可用 `C ≥ I × Δt / ΔV` 估算。例如希望电容独自补 1 A、1 ms、仅掉 0.2 V，理想情况下都需约 5000 µF。因此改善电源线路和稳压瞬态能力比随意加一颗小电解更有效；真实需求还受电源同时供电和 ESR 影响。
+ 
+-3.3 V 逻辑区域的 TB6612 STBY、D36A 控制线预留上电默认状态。STBY 可用下拉保持禁用；D36A EN 的默认电平须按其真实有效极性设置。VBAT_SYS 预留 ADC 电池检测分压，当前已分配 PC0/ADC1_IN10；包括该脚在内，当前为33个应用GPIO，另保留2个SWD脚。分压比例、滤波和最大输入电压需计算后选值，电池不能直接送 ADC。待机时分压耗电也需纳入预算。
++3.3 V 逻辑区域的 TB6612 STBY、D36A 控制线预留上电默认状态。STBY 可用下拉保持禁用；D36A EN 的默认电平须按其真实有效极性设置。按用户要求不设置电池测压ADC或配套分压电路，PC0释放为备用GPIO；当前32个应用GPIO，另保留2个SWD脚。
+ 
+ 调试 USB、串口适配器或其他外部供电不能与板上稳压输出直接硬并联；按实际接口设计电源选择/防倒灌，并核对未上电侧经 GPIO 被反向供电的情况。
+ 
+--- a/docs/PCB补图与空闲GPIO资源盘点.md
++++ b/docs/PCB补图与空闲GPIO资源盘点.md
+@@ -1,4 +1,6 @@
+ # PCB补图与空闲GPIO资源盘点
++
++> **取消电池测压（2026-10-16，当前有效）：** 用户不需要电池测压，PC0/ADC1_IN10预留和ADC1初始化已移除；PC0为未分配备用GPIO。当前32个应用GPIO+2个SWD脚，80个GPIO未被工程分配；其他功能保持。
+ 
+ > **视觉I2C接线修订（2026-10-16，当前有效）：** MaixCAM2 A8/SCL→F407 PF1/I2C2_SCL，A9/SDA→PF0/I2C2_SDA；GND共地、上拉至3.3V。PB10/PB11释放，仍用I2C2/AF4、100kHz、0x12及原协议。相机程序保持；F407新接法未烧录、待实测。
+ 
+@@ -13,7 +15,7 @@
+ - 步进驱动：PE6/TIM9_CH2为STEP，PE4/DIR，PE2/EN。
+ - 循迹P2：2=PF3/OUT、3=PF5/AD0、4=PF6/AD1、5=PF4/AD2，1=GND、6=5V。此前截图仍标PD8～PD11，需在EDA工程同步。
+ - OLED：PB8/SCL、PB9/SDA；按键PG0/RUN、PG1/MODE已画出。
+-- MaixCAM：F407 PF1/SCL、PF0/SDA，I2C2从机；相机A8/SCL、A9/SDA。调试串口PG14/TX、PG9/RX；电池检测PC0。
++- MaixCAM：F407 PF1/SCL、PF0/SDA，I2C2从机；相机A8/SCL、A9/SDA。调试串口PG14/TX、PG9/RX；电池测压已取消，PC0空闲。
+ 
+ ## 2. 已规划但在整图尚未看到的接口
+ 
+@@ -25,7 +27,6 @@
+ | 必须补齐 | 下限位/原点 | PG3、GND | 普通机械开关按当前上拉、动作拉低设计；若是供电传感器再加所需电源和电平电路 |
+ | 必须补齐 | 上限位 | PG4、GND | 同上，Z相不能代替行程限位 |
+ | 按计划后补 | MaixCAM I2C | PF1/SCL、PF0/SDA、GND | 用户已说明最后接；两端信号上拉至3.3V，核对已有上拉；相机独立供电，不连接两板电源正端 |
+-| 建议补齐 | 电池检测分压与RC | PC0/ADC1_IN10、GND、电池网 | 必须经合适分压，满充和瞬态不超过ADC允许范围；不能把电池正端直接连PC0 |
+ | 建议补齐 | USART6调试口 | PG14/TX、PG9/RX、GND | 3.3V逻辑串口；收发交叉，不能直连RS232电平 |
+ | 确保可接触 | SWD | PA13/SWDIO、PA14/SWCLK、GND、3.3V参考，必要时NRST | 若开发板已有可插接SWD口，不必重复；NRST不是普通GPIO |
+ 
+@@ -82,7 +83,7 @@
+ | CAN | CAN2 | PB12=RX、PB13=TX | 引脚完整空闲；必须加合适收发器，不能GPIO直连CANH/CANL |
+ | CAN | CAN1 | PA11=RX、PA12=TX | 与USB预留冲突；其他候选PB8/9、PD0/1也已被OLED/电机占用，不优先预留 |
+ | DAC | DAC_OUT1 / OUT2 | PA4 / PA5 | 两路未分配模拟输出，与SPI1等用途互斥 |
+-| ADC | ADC1/2候选 | PA2～PA7、PB0/PB1、PC1～PC5 | 当前未分配的模拟输入GPIO，需单独选通道；PC0已给电池检测 |
++| ADC | ADC1/2候选 | PA2～PA7、PB0/PB1、PC0～PC5 | 当前ADC1/2/3均未启用；这些脚可选普通GPIO或按需要配置ADC，PC0已释放 |
+ | ADC | ADC3额外候选 | PF7～PF10 | 空闲；与相应PWM用途互斥；PF3～PF6已用于循迹不可同时采模拟 |
+ | 普通GPIO | 优先备用 | PG2、PG6、PG7、PG8、PG10～PG13、PG15；PE0/PE1/PE3/PE5、PE7/PE8等 | 仍需核对板载连接。若改成EXTI，不选已给限位/Z的EXTI3/4/5同编号通道 |
+ 
+@@ -90,13 +91,13 @@
+ 
+ ## 5. 未被当前工程分配的全部GPIO
+ 
+-STM32F407ZGT6有114个GPIO；当前33应用+2SWD共35个已分配，剩余79个仅表示未被.ioc分配，不等于79个都能直接接线。下表包括开发板晶振、USB、启动/调试等应保留或需核实的脚。
++STM32F407ZGT6有114个GPIO；当前32应用+2SWD共34个已分配，剩余80个仅表示未被.ioc分配，不等于80个都能直接接线。下表包括开发板晶振、USB、启动/调试等应保留或需核实的脚。
+ 
+ | 端口 | 当前未分配GPIO | 数量 |
+ |---|---|---:|
+ | GPIOA | PA2、PA3、PA4、PA5、PA6、PA7、PA8、PA9、PA10、PA11、PA12、PA15 | 12 |
+ | GPIOB | PB0、PB1、PB2、PB3、PB10、PB11、PB12、PB13、PB14、PB15 | 10 |
+-| GPIOC | PC1、PC2、PC3、PC4、PC5、PC7、PC8、PC9、PC10、PC11、PC12、PC13、PC14、PC15 | 14 |
++| GPIOC | PC0、PC1、PC2、PC3、PC4、PC5、PC7、PC8、PC9、PC10、PC11、PC12、PC13、PC14、PC15 | 15 |
+ | GPIOD | PD5、PD6、PD7、PD8、PD9、PD10、PD11、PD12、PD13、PD14、PD15 | 11 |
+ | GPIOE | PE0、PE1、PE3、PE5、PE7、PE8、PE10、PE12、PE13、PE14、PE15 | 11 |
+ | GPIOF | PF2、PF7、PF8、PF9、PF10、PF11、PF12、PF13、PF14、PF15 | 10 |
+@@ -107,13 +108,13 @@
+ 
+ ## 6. 建议实际预留的接口
+ 
+-先补D36A控制、上下限位、MaixCAM、电池ADC和调试口。扩展接口可按板面积选择：
++先补D36A控制、上下限位、MaixCAM和调试口；电池ADC已按用户要求取消。扩展接口可按板面积选择：
+ 
+ 1. 独立I2C扩展：PA8、PC9、3.3V、GND。
+ 2. 三路独立PWM扩展：PF7、PF8、PF9，加GND；外接负载电源另按型号提供。
+ 3. 备用串口：PD5、PD6、GND；若需要第二路再加PD8、PD9、GND。
+ 4. 一组SPI扩展：PA5、PA6、PA7，加可用CS、3.3V、GND；与上述PF7/8/9 PWM方案可并存。
+-5. 一个模拟接口：PC1或PC2，加3.3V/GND，输入限于ADC允许电压。
++5. 一个可选模拟接口：PC0、PC1或PC2，加3.3V/GND，输入限于ADC允许电压。
+ 
+ 扩展引脚只列候选，不更改当前已分配功能，也不启用新驱动。
+ 
+@@ -123,4 +124,4 @@
+ - 用户最初整图及最新编码器/循迹局部图；没有可编辑EDA网表或完整板载电路图，不能声称ERC/DRC或板载占用全部通过。
+ - [ST数据手册DS8626 Rev12](https://www.st.com.cn/resource/en/datasheet/stm32f405rg.pdf)：Table2、Table7、Table9的封装资源和复用映射。
+ - [ST参考手册RM0090](https://www.st.com/resource/en/reference_manual/dm00031020-stm32f4xxx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)：定时器和共享时基约束。
+-- 当前.ioc SHA-256：c1b5a4c98d6168e1b3a9098d5d22f7445e5a931d41ce6f0218c9b406744ca0fe。本资源盘点已随步进PE接口修订更新；当前代码构建证据见[视觉PF接口修订记录](../runs/2026-10-16_vision_pf10/README.md)。未烧录或做硬件测量。
++- 当前.ioc SHA-256：925942245e5d61d2fb915ea5c1bb0fb71008932b6370c591e1a04f7eae038837。本资源盘点已随步进PE接口修订更新；当前代码构建证据见[取消电池测压记录](../runs/2026-10-16_remove_battery_adc/README.md)。未烧录或做硬件测量。
+--- a/docs/八路灰度巡线接线.md
++++ b/docs/八路灰度巡线接线.md
+@@ -1,4 +1,6 @@
+ # 八路灰度巡线模块：PCB 接线基线
++
++> **取消电池测压（2026-10-16，当前有效）：** 用户不需要电池测压，PC0/ADC1_IN10预留和ADC1初始化已移除；PC0为未分配备用GPIO。当前32个应用GPIO+2个SWD脚，80个GPIO未被工程分配；其他功能保持。
+ 
+ 日期：2026-10-16。适用STM32F407ZGT6、LQFP144。当前PF方案替代此前PD8～PD11和更早PG方案；按用户指定顺序分配，不按PF脚号重新排序。
+ 
+@@ -19,7 +21,7 @@
+ 
+ ## 资源与电平
+ 
+-- PD8～PD11现已释放。旧PF3～PF10八路并行输入仍取消，现仅PF3～PF6用于四线选通；PF7～PF10空闲。旧USART2的PD5/PD6及更早PG接口仍取消。应用GPIO仍为33个，SWD另2个。
++- PD8～PD11现已释放。旧PF3～PF10八路并行输入仍取消，现仅PF3～PF6用于四线选通；PF7～PF10空闲。旧USART2的PD5/PD6及更早PG接口仍取消。应用GPIO仍为32个，SWD另2个。
+ - PF3在ST数据手册Table 7中为FT（5V容忍），当前只设数字输入无上下拉，不启用ADC3_IN9；在正常供电、电气限制及板上无冲突连接的条件下，可接3.3V/5V数字OUT。不能在模拟模式沿用FT结论，也不向未供电MCU送入信号。
+ - 三根地址线输出3.3V。模块AD输入门限仍未验收；需实测3.3V选通可靠性，必要时采用有明确输入门限的3.3V→5V单向电平转换，不向MCU推挽脚加5V上拉。
+ - 模块用5V，不能接电池原电压。保持共地，接口附近放置100nF和适当储能电容；信号成组短走线，避开电机动力/PWM及开关电源噪声节点，地回流不经过大电流路径。
+--- a/Workspace_电子系统设计/Followline/README_GPIO_CONFIG.md
++++ b/Workspace_电子系统设计/Followline/README_GPIO_CONFIG.md
+@@ -1,4 +1,6 @@
+ # Followline 外设配置
++
++> **取消电池测压（2026-10-16，当前有效）：** 用户不需要电池测压，PC0/ADC1_IN10预留和ADC1初始化已移除；PC0为未分配备用GPIO。当前32个应用GPIO+2个SWD脚，80个GPIO未被工程分配；其他功能保持。
+ 
+ > **视觉I2C接线修订（2026-10-16，当前有效）：** MaixCAM2 A8/SCL→F407 PF1/I2C2_SCL，A9/SDA→PF0/I2C2_SDA；GND共地、上拉至3.3V。PB10/PB11释放，仍用I2C2/AF4、100kHz、0x12及原协议。相机程序保持；F407新接法未烧录、待实测。
+ 
+@@ -6,7 +8,7 @@
+ 
+ > **编码器接线修订（2026-10-16，当前有效）：** 左轮 A/B 保持 PA0/PA1（TIM2）；右轮 A/B 改为 PB4/PB5（TIM3）；MS42CG 步进编码器 A/B 保持 PB6/PB7（TIM4）。步进 PWM 反馈 PC6/TIM8、Z 相 PG5、两轮 PWM PE9/PE11及视觉 I2C 不变。PA6/PA7 已释放。已按用户更正撤回右轮与步进编码器互换，采用最初的右轮 PB4/PB5 方案，详见[编码器修订记录](../../runs/2026-10-16_encoder_restore/README.md)。
+ 
+-> **循迹 PCB 接线基线（2026-10-16，当前有效）：** 8-GS 使用 PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2；P2针序为GND、PF3、PF5、PF6、PF4、5V。PF3为数字输入无上下拉，PF5/PF6/PF4为推挽输出初始000；PD8～PD11释放。旧八路并行输入和USART2预留仍取消，PF7～PF10空闲。现为33个应用GPIO+2个SWD；编码器按页首说明，其他功能保持。当前接线以[八路灰度巡线接线](../../docs/八路灰度巡线接线.md)为准。
++> **循迹 PCB 接线基线（2026-10-16，当前有效）：** 8-GS 使用 PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2；P2针序为GND、PF3、PF5、PF6、PF4、5V。PF3为数字输入无上下拉，PF5/PF6/PF4为推挽输出初始000；PD8～PD11释放。旧八路并行输入和USART2预留仍取消，PF7～PF10空闲。现为32个应用GPIO+2个SWD；编码器按页首说明，其他功能保持。当前接线以[八路灰度巡线接线](../../docs/八路灰度巡线接线.md)为准。
+ 
+ 
+ 
+@@ -60,7 +62,6 @@
+ | 调试串口 | PG14 TX / PG9 RX | USART6，115200，8N1，无流控 |
+ | OLED SCL / SDA | PB8 / PB9 | I2C1，100 kHz，7 位地址，外部上拉到 3.3 V |
+ | 启动 / 模式按键 | PG0 / PG1 | 上拉输入；按键接地，软件消抖 |
+-| 电池电压检测 | PC0 | ADC1_IN10，12 位，单次软件触发，480 周期采样；须通过分压电阻输入 |
+ | 下载调试 | PA13 / PA14 | SWDIO / SWCLK |
+ 
+ 三组编码器均配置四倍频计数（TI12），输入滤波值为 4。滤波与实际最高编码器频率应在接线调试时复核。MS42CG 编码器供电为 3.3 V；其 PWM 角度换算还需按 MT6816 协议处理，此处只配置捕获硬件。
+@@ -88,7 +89,6 @@
+ - 本款 8-GS 使用 PF5/PF6/PF4/PF3；旧八路并行输入和USART2配置已删除，PF7～PF10空闲。通道扫描、有效极性、切换稳定时间尚未实现/验收。
+ - OLED 型号与地址需另确认。多块同地址 OLED 不能直接在同一 I2C 总线上独立访问；当前只预留一条总线。
+ - MaixCAM2 排针 A8/I2C7_SCL 接 F407 PF1/I2C2_SCL，A9/I2C7_SDA 接 PF0/I2C2_SDA；SCL/SDA 不交叉。两板共地，视觉设备单独供电；上拉到 3.3 V，确认板上上拉后再决定是否加电阻。
+-- 电池禁止直接接 PC0。分压应保证满电及瞬态下 ADC 输入不超过 3.3 V，并按实际阻值标定。
+ - 外设模式、引脚复用与生成代码可以软件验证；驱动器电气兼容性、板载器件冲突及电机方向需要实物验证。
+ 
+ CubeIDE 若已打开此工程，先对项目执行 Refresh（F5），关闭并重新打开 `Followline.ioc`，以加载磁盘上的最新配置。
+@@ -97,7 +97,7 @@
+ 
+ - 已修改 `Followline.ioc`，使用 CubeMX 6.15 的代码生成器生成初始化代码，并放入当前 CubeIDE 工程的 `Core/Src`、`Core/Inc`。外设按文件分离：`tim.c`、`usart.c`、`adc.c`、`i2c.c`、`gpio.c`、`dma.c`，便于后续驱动开发。
+ - 已补齐当前 F4 V1.28.3 固件库中的 ADC、I2C、TIM、UART 及相关扩展文件和 ADC LL 头文件。
+-- 初始外设配置核对了 39 个应用 GPIO 无重复，三组编码器均为 TI12、输入滤波均为 4；PWM 初始占空比为 0；ADC1 已选择 IN10 的第一转换通道与 480 周期采样。后续左轮测试新增了上述 Start 调用。
++- 初始外设配置核对了 39 个应用 GPIO 无重复，三组编码器均为 TI12、输入滤波均为 4；PWM 初始占空比为 0；该历史版本曾配置ADC1_IN10，当前已按用户要求取消。后续左轮测试新增了上述 Start 调用。
+ - STM32CubeIDE 1.19 的 Debug 配置于 2026-10-04 17:14 编译、链接通过：**0 错误、0 警告**，输出 `Debug/Followline.elf`。这验证软件配置与构建，不代表实物驱动或电气验证。
+ - 初始外设构建阶段未做硬件验收；后续左轮实测状态见上文，不推定其他外设通过。原工程备份位于 `../../tmp/cubeide/Followline_before_GPIO.zip`；生成和编译过程记录位于同目录，初始配置最终编译记录为 `build3.log`。
+ - 历史记录（旧接线）：2026-10-16：视觉链路从 USART3/DMA 改为 MaixCAM2 I2C6 主机 ↔ F407 I2C2 从机；PB10/PB11 改为 I2C2 SCL/SDA，F407 地址 `0x12`，100 kHz；已加入 13 字节帧接收和 XOR 校验代码。**本次未运行 CubeIDE 构建或上板验证**；构建前应 Refresh 工程并检查 `.ioc` 与生成代码一致。
+--- a/PROJECT_HUB.md
++++ b/PROJECT_HUB.md
+@@ -1,4 +1,6 @@
+ # 电子系统设计项目枢纽
++
++> **取消电池测压（2026-10-16，当前有效）：** 用户不需要电池测压，PC0/ADC1_IN10预留和ADC1初始化已移除；PC0为未分配备用GPIO。当前32个应用GPIO+2个SWD脚，80个GPIO未被工程分配；其他功能保持。
+ 
+ > **视觉I2C接线修订（2026-10-16，当前有效）：** MaixCAM2 A8/SCL→F407 PF1/I2C2_SCL，A9/SDA→PF0/I2C2_SDA；GND共地、上拉至3.3V。PB10/PB11释放，仍用I2C2/AF4、100kHz、0x12及原协议。相机程序保持；F407新接法未烧录、待实测。
+ 
+@@ -6,7 +8,7 @@
+ 
+ > **编码器接线修订（2026-10-16，当前有效）：** 左轮 A/B 保持 PA0/PA1（TIM2）；右轮 A/B 改为 PB4/PB5（TIM3）；MS42CG 步进编码器 A/B 保持 PB6/PB7（TIM4）。步进 PWM 反馈 PC6/TIM8、Z 相 PG5、两轮 PWM PE9/PE11及视觉 I2C 不变。PA6/PA7 已释放。已按用户更正撤回右轮与步进编码器互换，采用最初的右轮 PB4/PB5 方案，详见[编码器修订记录](./runs/2026-10-16_encoder_restore/README.md)。
+ 
+-> **循迹 PCB 接线基线（2026-10-16，当前有效）：** 8-GS 使用 PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2；P2针序为GND、PF3、PF5、PF6、PF4、5V。PF3为数字输入无上下拉，PF5/PF6/PF4为推挽输出初始000；PD8～PD11释放。旧八路并行输入和USART2预留仍取消，PF7～PF10空闲。现为33个应用GPIO+2个SWD；编码器按页首说明，其他功能保持。当前接线以[八路灰度巡线接线](./docs/八路灰度巡线接线.md)为准。
++> **循迹 PCB 接线基线（2026-10-16，当前有效）：** 8-GS 使用 PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2；P2针序为GND、PF3、PF5、PF6、PF4、5V。PF3为数字输入无上下拉，PF5/PF6/PF4为推挽输出初始000；PD8～PD11释放。旧八路并行输入和USART2预留仍取消，PF7～PF10空闲。现为32个应用GPIO+2个SWD；编码器按页首说明，其他功能保持。当前接线以[八路灰度巡线接线](./docs/八路灰度巡线接线.md)为准。
+ 
+ 
+ ## 1. 项目范围与负责人
+@@ -19,7 +21,7 @@
+ 
+ **交接先读：[总配置：不要轻易更改](./docs/总配置_不要轻易更改.md)、[总任务表](./docs/总任务表.md)。** 前者固定引脚、电源、定时器和协议，后者可直接供队友认领，包含优先级、依赖和验收标准。
+ 
+-PCB补图和扩展口选择先看[补图与空闲GPIO资源盘点](./docs/PCB补图与空闲GPIO资源盘点.md)：列出D36A控制、限位、电池检测等未见接口，以及可用PWM、I2C3、串口、SPI和79个未被工程分配的GPIO；未分配不等于板载无占用。本盘点未改变固件资源分配。
++PCB补图和扩展口选择先看[补图与空闲GPIO资源盘点](./docs/PCB补图与空闲GPIO资源盘点.md)：列出D36A控制、限位等未见接口，以及可用PWM、I2C3、串口、SPI和80个未被工程分配的GPIO；未分配不等于板载无占用。本盘点未改变固件资源分配。
+ 
+ ## 2. 证据状态定义
+ 
+@@ -57,7 +59,7 @@
+ | 对象 | 状态 | 当前证据 | 仍需补充 |
+ |---|---|---|---|
+ | H 题任务、评分要求和场地约束 | 已收录 / 已核对 | [竞赛题目 PDF](./aaaaa题目/H题_车载平衡滚球运动控制系统.pdf)，共 4 页；任务表已列出对应指标 | 最终逐项整机验收 |
+-| F407 外设配置与构建 | 10-04 基线构建已验证；10-16 I2C2 固件收帧实测通过 | [Followline.ioc](./Workspace_电子系统设计/Followline/Followline.ioc)；现为33个应用 GPIO（8-GS为PF3/PF5/PF6/PF4，旧循迹预留已删除），SWD保留；[旧基线构建日志](./tmp/cubeide/left-motor-build.log)及[历史收帧记录](./runs/2026-10-16_i2c_link/after-fix-stlink.jsonl) | 新模块集成后重新构建、烧录并分别验收；本次发送故障修复未改动 F407 源码或重烧固件 |
++| F407 外设配置与构建 | 10-04 基线构建已验证；10-16 I2C2 固件收帧实测通过 | [Followline.ioc](./Workspace_电子系统设计/Followline/Followline.ioc)；现为32个应用 GPIO（8-GS为PF3/PF5/PF6/PF4，旧循迹预留已删除），SWD保留；[旧基线构建日志](./tmp/cubeide/left-motor-build.log)及[历史收帧记录](./runs/2026-10-16_i2c_link/after-fix-stlink.jsonl) | 新模块集成后重新构建、烧录并分别验收；本次发送故障修复未改动 F407 源码或重烧固件 |
+ | 左轮 TB6612 开环测试 | **硬件已验证（用户观察）** | 2026-10-04 用户确认能转且符合 0→约50% PWM→0 的测试要求 | 负载、正反转、速度与温升 |
+ | 左轮编码器 | 已实现，实测待补 | [main.c](./Workspace_电子系统设计/Followline/Core/Src/main.c) 有 TIM2 原始计数、增量、累计位置 | 方向、CPR、回绕、RPM与准确性；不能由转动成功推定计数成功 |
+ | 右轮 / 步进 / 限位 | 已配置，应用待补 | TIM1_CH2、TIM3（右轮编码器）、TIM9、TIM4（步进编码器）、TIM8和GPIO已初始化；MS42CG/D36A已确认选用 | 先步进转动调速，再右轮测试与双轮标定；原厂D36A资料待补 |
+@@ -65,7 +67,7 @@
+ | 视觉 I2C / 电脑读取 | 当前I2C7/A8/A9→PF1/PF0已配置、未烧录，待换线实测；旧I2C6/A1/A0→PB10/PB11硬件已验证 | 官方映射已核对；[main.py](./MaixVision/main.py)与诊断脚本已改总线7；[旧ST-Link记录](./runs/2026-10-16_i2c_link/after-fix-stlink.jsonl)仍保留 | 断电后 A8→PF1、A9→PF0、GND共地，运行全部文件确认收帧增长；再做异常恢复验收 |
+ | 小球位置显示 / 图传 | **位置显示已验证（用户观察）**；完整图传验收待补 | 2026-10-16 用户放入并移动钢珠后确认“现在有小球位置显示，的确没问题”；[实测记录](./runs/2026-10-16_i2c_link/README.md) | 尺标对照、正负方向和延迟标定；有球移动数值日志；整次录像与回放 |
+ | 球位置控制 | 待实现 / 待验收 | 当前视觉程序发送数据，F407 接收并更新变量，尚未接入滚球执行器控制 | 机构与执行器验收、物理标定、受限控制、静态/动态滚球 |
+-| OLED / 按键 / 电池测压 | 已配置，应用待补 | I2C1、PG0/PG1、ADC1_IN10 | 屏幕型号地址、显示驱动、状态机、分压与低压策略 |
++| OLED / 按键 | 已配置，应用待补 | I2C1、PG0/PG1；电池测压已取消，PC0空闲 | 屏幕型号地址、显示驱动与状态机 |
+ | 丝杆机构 / 摆杆 / 自绘PCB | 待选型 / 待做 | 后续目标已列入总任务表 | 机构计算、BOM、盘点采购、装配、PCB设计与迁移回归 |
+ | 电源 | 方案已有，整机待验收 | 电池照片标签、MP1584EN与[电源建议](./docs/电源分配与PCB设计建议.md) | 型号电流预算、动力/逻辑分支、全负载温升/压降；开发板现有3.3V与未来裸芯片供电分开 |
+ | 采购明细 | 已实现（2026-09-15记录） | [报销清单](./报销信息/报销清单.xlsx)，当时10条图片明细合计418.35元；R002-R007由用户补充为轮趣科技、2026-09-15 | 本次未重新核账；新增采购与库存按实物和凭证更新 |
+@@ -130,6 +132,11 @@
+ - **构建已验证：** 33个源文件完整编译链接通过，0错误0警告。已同步`.ioc`、GPIO宏、GPIOF时钟、I2C初始化/反初始化、相机接线说明及所有当前配置表。PB10/PB11释放，资源盘点同步更新。验证和备份见[PF视觉接口修订记录](./runs/2026-10-16_vision_pf10/README.md)。
+ - 本轮未烧录或修改PCB工程；新固件需后续烧录才能从PF1/PF0接收。旧接法收帧日志不能作为PF新脚硬件验收。
+ 
++### 取消电池测压（2026-10-16，当前有效）
++
++- 用户明确不需要电池测压：删除PC0/ADC1_IN10的CubeMX分配、BATTERY_SENSE宏、主程序ADC初始化及adc.c/adc.h，关闭HAL_ADC_MODULE_ENABLED；PC0恢复未分配备用状态，不强行设置为模拟输入。
++- **构建已验证：** 32个源文件完整编译链接通过，0错误0警告。删除当前测压接口/分压要求和E04任务，更新资源表为32应用GPIO+2SWD、80个未分配GPIO；其他模块保持。验证见[取消测压记录](./runs/2026-10-16_remove_battery_adc/README.md)。未烧录或改PCB工程。
++
+ ## 6. 验证与交接记录
+ 
+ - 2026-09-15：资料整理与表格生成；当时表格已完成公式、开票状态下拉、筛选表和视觉检查；“已开具”统计随人工录入更新。本次未重新验证表格金额。
+@@ -176,6 +183,7 @@
+ | 2026-10-16 | 步进控制口最初改PE6/STEP、PE4/DIR、PE5/EN，TIM9输出由CH1切到CH2；释放PA2/PE7/PE8；EN现以下一条PE2修订为准 | 软件配置与构建见步进PE接口修订记录；未修改PCB工程、未烧录或做运动验收 |
+ | 2026-10-16 | 步进EN由PE5迁至PE2，STEP=PE6/TIM9_CH2、DIR=PE4保持；同步软件及当前表格与空闲资源 | 构建与校验见EN修订记录；未修改PCB工程、未烧录 |
+ | 2026-10-16 | 视觉I2C2由PB10/PB11迁至PF1/PF0，协议和相机I2C7保持，同步软件/接线/资源表 | 构建与静态核验见PF视觉修订记录；未修改PCB工程、未烧录，新脚实测待补 |
++| 2026-10-16 | 按用户要求取消电池测压和ADC1配置/初始化，PC0释放；同步任务与资源表为32应用+2SWD、80未分配 | 构建与校验见取消测压记录；未改PCB工程、未烧录 |
+ 
+ ## 10. 维护规则
+ 
+--- a/Workspace_电子系统设计/Followline/Core/Src/adc.c
++++ /dev/null
+@@ -1,128 +0,0 @@
+-/* USER CODE BEGIN Header */
+-/**
+-  ******************************************************************************
+-  * @file    adc.c
+-  * @brief   This file provides code for the configuration
+-  *          of the ADC instances.
+-  ******************************************************************************
+-  * @attention
+-  *
+-  * Copyright (c) 2026 STMicroelectronics.
+-  * All rights reserved.
+-  *
+-  * This software is licensed under terms that can be found in the LICENSE file
+-  * in the root directory of this software component.
+-  * If no LICENSE file comes with this software, it is provided AS-IS.
+-  *
+-  ******************************************************************************
+-  */
+-/* USER CODE END Header */
+-/* Includes ------------------------------------------------------------------*/
+-#include "adc.h"
+-
+-/* USER CODE BEGIN 0 */
+-
+-/* USER CODE END 0 */
+-
+-ADC_HandleTypeDef hadc1;
+-
+-/* ADC1 init function */
+-void MX_ADC1_Init(void)
+-{
+-
+-  /* USER CODE BEGIN ADC1_Init 0 */
+-
+-  /* USER CODE END ADC1_Init 0 */
+-
+-  ADC_ChannelConfTypeDef sConfig = {0};
+-
+-  /* USER CODE BEGIN ADC1_Init 1 */
+-
+-  /* USER CODE END ADC1_Init 1 */
+-
+-  /** Configure the global features of the ADC (Clock, Resolution, Data Alignment and number of conversion)
+-  */
+-  hadc1.Instance = ADC1;
+-  hadc1.Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV4;
+-  hadc1.Init.Resolution = ADC_RESOLUTION_12B;
+-  hadc1.Init.ScanConvMode = DISABLE;
+-  hadc1.Init.ContinuousConvMode = DISABLE;
+-  hadc1.Init.DiscontinuousConvMode = DISABLE;
+-  hadc1.Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_NONE;
+-  hadc1.Init.ExternalTrigConv = ADC_SOFTWARE_START;
+-  hadc1.Init.DataAlign = ADC_DATAALIGN_RIGHT;
+-  hadc1.Init.NbrOfConversion = 1;
+-  hadc1.Init.DMAContinuousRequests = DISABLE;
+-  hadc1.Init.EOCSelection = ADC_EOC_SINGLE_CONV;
+-  if (HAL_ADC_Init(&hadc1) != HAL_OK)
+-  {
+-    Error_Handler();
+-  }
+-
+-  /** Configure for the selected ADC regular channel its corresponding rank in the sequencer and its sample time.
+-  */
+-  sConfig.Channel = ADC_CHANNEL_10;
+-  sConfig.Rank = 1;
+-  sConfig.SamplingTime = ADC_SAMPLETIME_480CYCLES;
+-  if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
+-  {
+-    Error_Handler();
+-  }
+-  /* USER CODE BEGIN ADC1_Init 2 */
+-
+-  /* USER CODE END ADC1_Init 2 */
+-
+-}
+-
+-void HAL_ADC_MspInit(ADC_HandleTypeDef* adcHandle)
+-{
+-
+-  GPIO_InitTypeDef GPIO_InitStruct = {0};
+-  if(adcHandle->Instance==ADC1)
+-  {
+-  /* USER CODE BEGIN ADC1_MspInit 0 */
+-
+-  /* USER CODE END ADC1_MspInit 0 */
+-    /* ADC1 clock enable */
+-    __HAL_RCC_ADC1_CLK_ENABLE();
+-
+-    __HAL_RCC_GPIOC_CLK_ENABLE();
+-    /**ADC1 GPIO Configuration
+-    PC0     ------> ADC1_IN10
+-    */
+-    GPIO_InitStruct.Pin = BATTERY_SENSE_Pin;
+-    GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
+-    GPIO_InitStruct.Pull = GPIO_NOPULL;
+-    HAL_GPIO_Init(BATTERY_SENSE_GPIO_Port, &GPIO_InitStruct);
+-
+-  /* USER CODE BEGIN ADC1_MspInit 1 */
+-
+-  /* USER CODE END ADC1_MspInit 1 */
+-  }
+-}
+-
+-void HAL_ADC_MspDeInit(ADC_HandleTypeDef* adcHandle)
+-{
+-
+-  if(adcHandle->Instance==ADC1)
+-  {
+-  /* USER CODE BEGIN ADC1_MspDeInit 0 */
+-
+-  /* USER CODE END ADC1_MspDeInit 0 */
+-    /* Peripheral clock disable */
+-    __HAL_RCC_ADC1_CLK_DISABLE();
+-
+-    /**ADC1 GPIO Configuration
+-    PC0     ------> ADC1_IN10
+-    */
+-    HAL_GPIO_DeInit(BATTERY_SENSE_GPIO_Port, BATTERY_SENSE_Pin);
+-
+-  /* USER CODE BEGIN ADC1_MspDeInit 1 */
+-
+-  /* USER CODE END ADC1_MspDeInit 1 */
+-  }
+-}
+-
+-/* USER CODE BEGIN 1 */
+-
+-/* USER CODE END 1 */
+--- a/Workspace_电子系统设计/Followline/Core/Inc/adc.h
++++ /dev/null
+@@ -1,52 +0,0 @@
+-/* USER CODE BEGIN Header */
+-/**
+-  ******************************************************************************
+-  * @file    adc.h
+-  * @brief   This file contains all the function prototypes for
+-  *          the adc.c file
+-  ******************************************************************************
+-  * @attention
+-  *
+-  * Copyright (c) 2026 STMicroelectronics.
+-  * All rights reserved.
+-  *
+-  * This software is licensed under terms that can be found in the LICENSE file
+-  * in the root directory of this software component.
+-  * If no LICENSE file comes with this software, it is provided AS-IS.
+-  *
+-  ******************************************************************************
+-  */
+-/* USER CODE END Header */
+-/* Define to prevent recursive inclusion -------------------------------------*/
+-#ifndef __ADC_H__
+-#define __ADC_H__
+-
+-#ifdef __cplusplus
+-extern "C" {
+-#endif
+-
+-/* Includes ------------------------------------------------------------------*/
+-#include "main.h"
+-
+-/* USER CODE BEGIN Includes */
+-
+-/* USER CODE END Includes */
+-
+-extern ADC_HandleTypeDef hadc1;
+-
+-/* USER CODE BEGIN Private defines */
+-
+-/* USER CODE END Private defines */
+-
+-void MX_ADC1_Init(void);
+-
+-/* USER CODE BEGIN Prototypes */
+-
+-/* USER CODE END Prototypes */
+-
+-#ifdef __cplusplus
+-}
+-#endif
+-
+-#endif /* __ADC_H__ */
+-
+--- a/Workspace_电子系统设计/Followline/Debug/Core/Src/subdir.mk
++++ b/Workspace_电子系统设计/Followline/Debug/Core/Src/subdir.mk
+@@ -5,7 +5,6 @@
+ 
+ # Add inputs and outputs from these tool invocations to the build variables 
+ C_SRCS += \
+-../Core/Src/adc.c \
+ ../Core/Src/dma.c \
+ ../Core/Src/gpio.c \
+ ../Core/Src/i2c.c \
+@@ -19,7 +18,6 @@
+ ../Core/Src/usart.c 
+ 
+ OBJS += \
+-./Core/Src/adc.o \
+ ./Core/Src/dma.o \
+ ./Core/Src/gpio.o \
+ ./Core/Src/i2c.o \
+@@ -33,7 +31,6 @@
+ ./Core/Src/usart.o 
+ 
+ C_DEPS += \
+-./Core/Src/adc.d \
+ ./Core/Src/dma.d \
+ ./Core/Src/gpio.d \
+ ./Core/Src/i2c.d \
+--- a/Workspace_电子系统设计/Followline/Debug/objects.list
++++ b/Workspace_电子系统设计/Followline/Debug/objects.list
+@@ -1,4 +1,3 @@
+-"./Core/Src/adc.o"
+ "./Core/Src/dma.o"
+ "./Core/Src/gpio.o"
+ "./Core/Src/i2c.o"

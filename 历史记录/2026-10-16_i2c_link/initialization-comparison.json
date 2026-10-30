@@ -1,0 +1,18 @@
+{
+  "device": "MaixCAM2",
+  "bus": 6,
+  "address_7bit": 18,
+  "frame_size": 13,
+  "standalone_frames_sent": 30,
+  "stm32_received": 30,
+  "stage_results": {
+    "before_model": 13,
+    "after_model": 13,
+    "after_camera": -14,
+    "after_display": -14,
+    "after_webrtc": -14,
+    "after_remap": 13,
+    "after_reopen": -14
+  },
+  "conclusion": "Reapply I2C6 pin mapping after all camera/media initialization; retain live I2C object."
+}

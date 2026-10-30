@@ -1,0 +1,67 @@
+Core/Src/adc.c: exit=0
+
+Core/Src/dma.c: exit=0
+
+Core/Src/gpio.c: exit=0
+
+Core/Src/i2c.c: exit=0
+
+Core/Src/main.c: exit=0
+
+Core/Src/stm32f4xx_hal_msp.c: exit=0
+
+Core/Src/stm32f4xx_it.c: exit=0
+
+Core/Src/syscalls.c: exit=0
+
+Core/Src/sysmem.c: exit=0
+
+Core/Src/system_stm32f4xx.c: exit=0
+
+Core/Src/tim.c: exit=0
+
+Core/Src/usart.c: exit=0
+
+Core/Startup/startup_stm32f407zgtx.s: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_adc.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_adc_ex.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_cortex.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_dma.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_dma_ex.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_exti.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash_ex.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash_ramfunc.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_gpio.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_i2c.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_i2c_ex.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pwr.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pwr_ex.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_rcc.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_rcc_ex.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_tim.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_tim_ex.c: exit=0
+
+Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_uart.c: exit=0
+
+LINK exit=0

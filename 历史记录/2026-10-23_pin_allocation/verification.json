@@ -1,0 +1,70 @@
+{
+  "date": "2026-10-23",
+  "application_gpio_count": 32,
+  "application_gpio_matches_ioc": true,
+  "documented_gpio_target_mismatches": [],
+  "exposed_spare_gpio": [
+    "PA2",
+    "PA3",
+    "PD5",
+    "PD6",
+    "PF7",
+    "PF8",
+    "PF9",
+    "PF10",
+    "PC0",
+    "PC1",
+    "PC2",
+    "PC3"
+  ],
+  "spare_all_unassigned": true,
+  "application_gpio_without_external_carrier_interface": [
+    "PG14",
+    "PG3",
+    "PG4",
+    "PG9"
+  ],
+  "standalone_pad_count": 24,
+  "extension_pads_same_as_original": true,
+  "common_component_pin_net_differences": [],
+  "beautified_only_component": "U9: 1=+12V, 2=GND",
+  "original_only_component": "H3: 1=+12V, 2=+12V",
+  "firmware_source_hashes": [
+    {
+      "path": "Followline.ioc",
+      "sha256": "925942245e5d61d2fb915ea5c1bb0fb71008932b6370c591e1a04f7eae038837",
+      "unchanged": true
+    },
+    {
+      "path": "Core/Inc/main.h",
+      "sha256": "df7aef4feb85a3a8c97490a620f8c8fd6c7b098bddccc28fe198929edbb695bf",
+      "unchanged": true
+    },
+    {
+      "path": "Core/Src/main.c",
+      "sha256": "99505c718d368bc607cdb882d05b48c032385e80a223bf4bf65c33adf4543829",
+      "unchanged": true
+    },
+    {
+      "path": "Core/Src/gpio.c",
+      "sha256": "d84bd5495e084e285851dda3cd8dc9b98d316bdef956197d3f0287dc402c0650",
+      "unchanged": true
+    },
+    {
+      "path": "Core/Src/tim.c",
+      "sha256": "3f5466a3f391302287ae968f72ef6211fdbdbc02a9a8fb294320fb92907309f9",
+      "unchanged": true
+    },
+    {
+      "path": "Core/Src/i2c.c",
+      "sha256": "0b99f0306cb79aa048632ede5867f3d526fed10493e8a1a5ab73092094bc4708",
+      "unchanged": true
+    },
+    {
+      "path": "Core/Src/usart.c",
+      "sha256": "7fe1e545c1d5ae61fc8eff2bd021b68faa1bf85d435b00cc71702da30a7754e4",
+      "unchanged": true
+    }
+  ],
+  "findings": []
+}

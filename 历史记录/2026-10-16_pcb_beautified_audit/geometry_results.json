@@ -1,0 +1,669 @@
+{
+  "scope": "Explicit copper tracks and pad shapes only; no poured copper, module internal wiring, vias or manufacturer ERC/DRC engine. 64 point ellipse approximation; 0.15 mil contact tolerance.",
+  "units": "mil; multiply by 0.0254 for mm",
+  "items": 469,
+  "pads": 216,
+  "tracks": 253,
+  "shorts": [],
+  "clearance_under_5_9843mil": [],
+  "connectivity": [
+    {
+      "net": "VCC",
+      "pads": 4,
+      "groups": [
+        [
+          "H1.1",
+          "H1.2",
+          "SW1.2",
+          "U8.1"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "GND",
+      "pads": 29,
+      "groups": [
+        [
+          "H2.1"
+        ],
+        [
+          "H2.2"
+        ],
+        [
+          "U1.57"
+        ],
+        [
+          "U1.2"
+        ],
+        [
+          "U1.58"
+        ],
+        [
+          "U1.1"
+        ],
+        [
+          "U3.1"
+        ],
+        [
+          "U4.14"
+        ],
+        [
+          "U4.9"
+        ],
+        [
+          "U4.8"
+        ],
+        [
+          "U5.3"
+        ],
+        [
+          "U5.4"
+        ],
+        [
+          "U5.5"
+        ],
+        [
+          "U5.6"
+        ],
+        [
+          "U6.3"
+        ],
+        [
+          "U6.4"
+        ],
+        [
+          "U6.5"
+        ],
+        [
+          "U6.6"
+        ],
+        [
+          "U8.2"
+        ],
+        [
+          "P1.6"
+        ],
+        [
+          "U2.2"
+        ],
+        [
+          "U7.2"
+        ],
+        [
+          "P4.2"
+        ],
+        [
+          "P5.2"
+        ],
+        [
+          "P2.1"
+        ],
+        [
+          "U9.2"
+        ],
+        [
+          "EXT:GND"
+        ],
+        [
+          "EXT:GND"
+        ],
+        [
+          "EXT:GND"
+        ]
+      ],
+      "connected": false
+    },
+    {
+      "net": "+5V",
+      "pads": 11,
+      "groups": [
+        [
+          "H4.1",
+          "H4.2",
+          "U1.116",
+          "U1.59",
+          "U5.7",
+          "U5.8",
+          "P4.5",
+          "P5.5",
+          "P2.6",
+          "EXT:+5V",
+          "EXT:+5V"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "+12.6V",
+      "pads": 5,
+      "groups": [
+        [
+          "SW1.3",
+          "U5.2",
+          "U5.1",
+          "U6.2",
+          "U6.1"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PF6",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.88",
+          "P2.4"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PF5",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.87",
+          "P2.3"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PC2",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.30",
+          "EXT:PC2"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PC3",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.29",
+          "EXT:PC3"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PF4",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.89",
+          "P2.5"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PF3",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.86",
+          "P2.2"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PC1",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.28",
+          "EXT:PC1"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PC0",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.31",
+          "EXT:PC0"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PF1",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.85",
+          "EXT:PF1"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PF9",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.32",
+          "EXT:PF9"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PF10",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.27",
+          "EXT:PF10"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PF0",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.91",
+          "EXT:PF0"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PF7",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.33",
+          "EXT:PF7"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PF8",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.26",
+          "EXT:PF8"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PE6",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.83",
+          "EXT:PE6"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PA1",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.34",
+          "P4.3"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PA0",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.25",
+          "P4.4"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PE4",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.82",
+          "EXT:PE4"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PA2",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.24",
+          "EXT:PA2"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PE2",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.81",
+          "EXT:PE2"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PA3",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.21",
+          "EXT:PA3"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PB9",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.78",
+          "U3.4"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PB8",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.98",
+          "U3.3"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PB7",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.77",
+          "P1.3"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PB6",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.99",
+          "P1.2"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PB5",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.76",
+          "P5.3"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PB4",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.100",
+          "P5.4"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PG1",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.43",
+          "U2.1"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PG0",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.16",
+          "U7.1"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PD6",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.72",
+          "EXT:PD6"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PE9",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.45",
+          "U4.1"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PD5",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.104",
+          "EXT:PD5"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PD4",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.71",
+          "U4.4"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PE11",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.46",
+          "U4.7"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PD3",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.105",
+          "U4.6"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PD2",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.70",
+          "U4.5"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PD1",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.106",
+          "U4.2"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PD0",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.69",
+          "U4.3"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PC6",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.111",
+          "P1.4"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "PG5",
+      "pads": 2,
+      "groups": [
+        [
+          "U1.113",
+          "P1.5"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "+3.3V",
+      "pads": 7,
+      "groups": [
+        [
+          "U1.115",
+          "U1.60",
+          "U3.2",
+          "U4.15",
+          "P1.1",
+          "EXT:+3.3V",
+          "EXT:+3.3V"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "+12V",
+      "pads": 4,
+      "groups": [
+        [
+          "U4.16",
+          "U6.7",
+          "U6.8",
+          "U9.1"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "AO1",
+      "pads": 2,
+      "groups": [
+        [
+          "U4.13",
+          "P4.1"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "AO2",
+      "pads": 2,
+      "groups": [
+        [
+          "U4.12",
+          "P4.6"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "BO2",
+      "pads": 2,
+      "groups": [
+        [
+          "U4.11",
+          "P5.6"
+        ]
+      ],
+      "connected": true
+    },
+    {
+      "net": "BO1",
+      "pads": 2,
+      "groups": [
+        [
+          "U4.10",
+          "P5.1"
+        ]
+      ],
+      "connected": true
+    }
+  ],
+  "missing_limit_pads": [
+    "PG3",
+    "PG4"
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "scope": "Analytical parameter sweeps, not SPICE, thermal simulation, or hardware validation. Frame builder is real isolated camera code; receiver is a Python translation of current C parsing rules, not executed C firmware.",
+  "frame_valid_cases": 120,
+  "single_bit_corruptions_rejected": 104,
+  "motor_trace_1_2A": [
+    {
+      "net": "AO1",
+      "length_mm": 107.94,
+      "width_mm": 0.254,
+      "assumed_copper_um": 35,
+      "assumed_temperature_C": 20,
+      "current_A": 1.2,
+      "resistance_ohm": 0.20932,
+      "drop_V": 0.2512,
+      "heat_W": 0.3014
+    },
+    {
+      "net": "AO2",
+      "length_mm": 93.0,
+      "width_mm": 0.254,
+      "assumed_copper_um": 35,
+      "assumed_temperature_C": 20,
+      "current_A": 1.2,
+      "resistance_ohm": 0.18035,
+      "drop_V": 0.2164,
+      "heat_W": 0.2597
+    },
+    {
+      "net": "BO1",
+      "length_mm": 49.47,
+      "width_mm": 0.254,
+      "assumed_copper_um": 35,
+      "assumed_temperature_C": 20,
+      "current_A": 1.2,
+      "resistance_ohm": 0.09593,
+      "drop_V": 0.1151,
+      "heat_W": 0.1381
+    },
+    {
+      "net": "BO2",
+      "length_mm": 34.03,
+      "width_mm": 0.254,
+      "assumed_copper_um": 35,
+      "assumed_temperature_C": 20,
+      "current_A": 1.2,
+      "resistance_ohm": 0.06599,
+      "drop_V": 0.0792,
+      "heat_W": 0.095
+    }
+  ],
+  "i2c_4700ohm": [
+    {
+      "pullup_ohm": 4700,
+      "bus_capacitance_pF": 50,
+      "rise_30_to_70_ns": 199.1,
+      "within_standard_mode_1000ns": true,
+      "low_current_at_VOL_0_4_mA": 0.617
+    },
+    {
+      "pullup_ohm": 4700,
+      "bus_capacitance_pF": 100,
+      "rise_30_to_70_ns": 398.2,
+      "within_standard_mode_1000ns": true,
+      "low_current_at_VOL_0_4_mA": 0.617
+    },
+    {
+      "pullup_ohm": 4700,
+      "bus_capacitance_pF": 200,
+      "rise_30_to_70_ns": 796.5,
+      "within_standard_mode_1000ns": true,
+      "low_current_at_VOL_0_4_mA": 0.617
+    },
+    {
+      "pullup_ohm": 4700,
+      "bus_capacitance_pF": 400,
+      "rise_30_to_70_ns": 1592.9,
+      "within_standard_mode_1000ns": false,
+      "low_current_at_VOL_0_4_mA": 0.617
+    }
+  ],
+  "buck_ideal": [
+    {
+      "input_V": 12.6,
+      "target_V": 12,
+      "ideal_required_duty": 0.9524,
+      "possible_even_in_ideal_buck": true
+    },
+    {
+      "input_V": 12.3,
+      "target_V": 12,
+      "ideal_required_duty": 0.9756,
+      "possible_even_in_ideal_buck": true
+    },
+    {
+      "input_V": 12.0,
+      "target_V": 12,
+      "ideal_required_duty": 1.0,
+      "possible_even_in_ideal_buck": true
+    },
+    {
+      "input_V": 11.7,
+      "target_V": 12,
+      "ideal_required_duty": 1.0256,
+      "possible_even_in_ideal_buck": false
+    },
+    {
+      "input_V": 11.1,
+      "target_V": 12,
+      "ideal_required_duty": 1.0811,
+      "possible_even_in_ideal_buck": false
+    },
+    {
+      "input_V": 10.8,
+      "target_V": 12,
+      "ideal_required_duty": 1.1111,
+      "possible_even_in_ideal_buck": false
+    },
+    {
+      "input_V": 10.5,
+      "target_V": 12,
+      "ideal_required_duty": 1.1429,
+      "possible_even_in_ideal_buck": false
+    },
+    {
+      "input_V": 9.9,
+      "target_V": 12,
+      "ideal_required_duty": 1.2121,
+      "possible_even_in_ideal_buck": false
+    },
+    {
+      "input_V": 9.0,
+      "target_V": 12,
+      "ideal_required_duty": 1.3333,
+      "possible_even_in_ideal_buck": false
+    }
+  ],
+  "track_copper_assumption_um": 35,
+  "camera_sha256": "7c2b327605213b7b4704f252fb6ba4c15b8e6f1096a527703cad4f34569267b4"
+}

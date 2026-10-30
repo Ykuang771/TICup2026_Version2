@@ -1,0 +1,28 @@
+{
+  "STEP": "PE6/TIM9_CH2",
+  "DIR": "PE4",
+  "EN": "PE2",
+  "released": "PE5",
+  "only_ioc_en_pin_and_header_macro_changed": true,
+  "other_ioc_properties_unchanged": true,
+  "unique_ioc_entries": 41,
+  "application_gpio": 33,
+  "swd_gpio": 2,
+  "existing_debug_elf_unchanged": true,
+  "changed_ioc_keys": [
+    "PE5.GPIOParameters",
+    "PE5.GPIO_Label",
+    "PE5.Locked",
+    "PE5.Signal",
+    "Mcu.Pin7",
+    "PE2.GPIOParameters",
+    "PE2.GPIO_Label",
+    "PE2.Locked",
+    "PE2.Signal"
+  ],
+  "flashed": false,
+  "compiled_source_files": 33,
+  "link_exit": 0,
+  "build_warnings": 0,
+  "new_elf_sha256": "5496f9ff9d3f1d7f83f03dc278789af70f35cd1f12fa4136679582028382b882"
+}

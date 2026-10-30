@@ -1,0 +1,14 @@
+Followline_CubeIDE_PCB/Debug/
+Followline_CubeIDE_PCB/Release/
+.metadata/
+.obsidian/
+__pycache__/
+*.py[cod]
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 本机整理前备份，不上传
+/整理前本地备份/
+/Workspace/**/Debug/
+/Workspace/**/Release/

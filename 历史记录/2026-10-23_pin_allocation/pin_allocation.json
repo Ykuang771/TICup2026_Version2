@@ -1,0 +1,346 @@
+{
+  "functional": [
+    {
+      "function": "左轮 PWMA",
+      "gpio": "PE9",
+      "u1_pin": "45",
+      "mode": "TIM1_CH1 / AF1，20 kHz",
+      "connection": "U4.1 PWMA",
+      "status": "应用已启动左轮测试"
+    },
+    {
+      "function": "左轮 AIN1",
+      "gpio": "PD0",
+      "u1_pin": "69",
+      "mode": "推挽输出，初始低",
+      "connection": "U4.3 AIN1",
+      "status": "左轮方向控制"
+    },
+    {
+      "function": "左轮 AIN2",
+      "gpio": "PD1",
+      "u1_pin": "106",
+      "mode": "推挽输出，初始低",
+      "connection": "U4.2 AIN2",
+      "status": "左轮方向控制"
+    },
+    {
+      "function": "右轮 PWMB",
+      "gpio": "PE11",
+      "u1_pin": "46",
+      "mode": "TIM1_CH2 / AF1，20 kHz",
+      "connection": "U4.7 PWMB",
+      "status": "已配置，应用未启动"
+    },
+    {
+      "function": "右轮 BIN1",
+      "gpio": "PD2",
+      "u1_pin": "70",
+      "mode": "推挽输出，初始低",
+      "connection": "U4.5 BIN1",
+      "status": "已配置"
+    },
+    {
+      "function": "右轮 BIN2",
+      "gpio": "PD3",
+      "u1_pin": "105",
+      "mode": "推挽输出，初始低",
+      "connection": "U4.6 BIN2",
+      "status": "已配置"
+    },
+    {
+      "function": "两轮 STBY",
+      "gpio": "PD4",
+      "u1_pin": "71",
+      "mode": "推挽输出，初始低",
+      "connection": "U4.4 STBY",
+      "status": "两轮共用；左轮测试会使能驱动"
+    },
+    {
+      "function": "左轮编码器 A",
+      "gpio": "PA0",
+      "u1_pin": "25",
+      "mode": "TIM2_CH1 / AF1",
+      "connection": "P4.4",
+      "status": "已启动 TIM2 编码器"
+    },
+    {
+      "function": "左轮编码器 B",
+      "gpio": "PA1",
+      "u1_pin": "34",
+      "mode": "TIM2_CH2 / AF1",
+      "connection": "P4.3",
+      "status": "已启动 TIM2 编码器"
+    },
+    {
+      "function": "右轮编码器 A",
+      "gpio": "PB4",
+      "u1_pin": "100",
+      "mode": "TIM3_CH1 / AF2",
+      "connection": "P5.4",
+      "status": "已配置，应用未启动"
+    },
+    {
+      "function": "右轮编码器 B",
+      "gpio": "PB5",
+      "u1_pin": "76",
+      "mode": "TIM3_CH2 / AF2",
+      "connection": "P5.3",
+      "status": "已配置，应用未启动"
+    },
+    {
+      "function": "步进 STEP",
+      "gpio": "PE6",
+      "u1_pin": "83",
+      "mode": "TIM9_CH2 / AF3，预设 1 kHz",
+      "connection": "板右侧 STEP 组第 1 位",
+      "status": "CCR2=0，应用未启动"
+    },
+    {
+      "function": "步进 DIR",
+      "gpio": "PE4",
+      "u1_pin": "82",
+      "mode": "推挽输出，初始低",
+      "connection": "STEP 组第 2 位",
+      "status": "D36A 方向输入"
+    },
+    {
+      "function": "步进 EN",
+      "gpio": "PE2",
+      "u1_pin": "81",
+      "mode": "推挽输出，初始低",
+      "connection": "STEP 组第 3 位",
+      "status": "D36A 使能极性待确认"
+    },
+    {
+      "function": "MS42CG 编码器 A",
+      "gpio": "PB6",
+      "u1_pin": "99",
+      "mode": "TIM4_CH1 / AF2",
+      "connection": "P1.2",
+      "status": "已配置，应用未启动"
+    },
+    {
+      "function": "MS42CG 编码器 B",
+      "gpio": "PB7",
+      "u1_pin": "77",
+      "mode": "TIM4_CH2 / AF2",
+      "connection": "P1.3",
+      "status": "已配置，应用未启动"
+    },
+    {
+      "function": "MS42CG 角度 PWM",
+      "gpio": "PC6",
+      "u1_pin": "111",
+      "mode": "TIM8_CH1 / AF3，PWM 输入",
+      "connection": "P1.4",
+      "status": "反馈输入；应用未启动捕获"
+    },
+    {
+      "function": "MS42CG Z 相",
+      "gpio": "PG5",
+      "u1_pin": "113",
+      "mode": "上升沿 EXTI5，无上下拉",
+      "connection": "P1.5",
+      "status": "已配置，Z 相业务待实现"
+    },
+    {
+      "function": "循迹 OUT",
+      "gpio": "PF3",
+      "u1_pin": "86",
+      "mode": "数字输入，无上下拉",
+      "connection": "P2.2",
+      "status": "非 ADC；读取程序待集成"
+    },
+    {
+      "function": "循迹 AD0",
+      "gpio": "PF5",
+      "u1_pin": "87",
+      "mode": "推挽输出，初始低",
+      "connection": "P2.3",
+      "status": "通道地址最低位"
+    },
+    {
+      "function": "循迹 AD1",
+      "gpio": "PF6",
+      "u1_pin": "88",
+      "mode": "推挽输出，初始低",
+      "connection": "P2.4",
+      "status": "通道地址中间位"
+    },
+    {
+      "function": "循迹 AD2",
+      "gpio": "PF4",
+      "u1_pin": "89",
+      "mode": "推挽输出，初始低",
+      "connection": "P2.5",
+      "status": "通道地址最高位"
+    },
+    {
+      "function": "视觉 SCL",
+      "gpio": "PF1",
+      "u1_pin": "85",
+      "mode": "I2C2_SCL / AF4，100 kHz",
+      "connection": "板右侧视觉组第 1 位",
+      "status": "MaixCAM2 A8；当前新接法待实测"
+    },
+    {
+      "function": "视觉 SDA",
+      "gpio": "PF0",
+      "u1_pin": "91",
+      "mode": "I2C2_SDA / AF4，100 kHz",
+      "connection": "视觉组第 2 位",
+      "status": "MaixCAM2 A9；从机收帧已实现"
+    },
+    {
+      "function": "OLED SCL",
+      "gpio": "PB8",
+      "u1_pin": "98",
+      "mode": "I2C1_SCL / AF4，100 kHz",
+      "connection": "U3.3",
+      "status": "已配置，显示驱动待集成"
+    },
+    {
+      "function": "OLED SDA",
+      "gpio": "PB9",
+      "u1_pin": "78",
+      "mode": "I2C1_SDA / AF4，100 kHz",
+      "connection": "U3.4",
+      "status": "已配置"
+    },
+    {
+      "function": "启动按键 RUN",
+      "gpio": "PG0",
+      "u1_pin": "16",
+      "mode": "上拉输入，按下为低",
+      "connection": "U7.1；U7.2=GND",
+      "status": "消抖和启动业务待实现"
+    },
+    {
+      "function": "模式按键 MODE",
+      "gpio": "PG1",
+      "u1_pin": "43",
+      "mode": "上拉输入，按下为低",
+      "connection": "U2.1；U2.2=GND",
+      "status": "消抖和模式业务待实现"
+    },
+    {
+      "function": "原点 / 下限位",
+      "gpio": "PG3",
+      "u1_pin": "50",
+      "mode": "上拉，下降沿 EXTI3",
+      "connection": "仅 U1.50；没有专用载板端子",
+      "status": "已配置；需核心板取线或改板"
+    },
+    {
+      "function": "上限位",
+      "gpio": "PG4",
+      "u1_pin": "10",
+      "mode": "上拉，下降沿 EXTI4",
+      "connection": "仅 U1.10；没有专用载板端子",
+      "status": "已配置；需核心板取线或改板"
+    },
+    {
+      "function": "调试 TX",
+      "gpio": "PG14",
+      "u1_pin": "96",
+      "mode": "USART6_TX / AF8，115200 8N1",
+      "connection": "仅 U1.96；没有专用载板端子",
+      "status": "已初始化；不是板上 PD5/PD6 接口"
+    },
+    {
+      "function": "调试 RX",
+      "gpio": "PG9",
+      "u1_pin": "73",
+      "mode": "USART6_RX / AF8，115200 8N1",
+      "connection": "仅 U1.73；没有专用载板端子",
+      "status": "已初始化；需核心板取线"
+    }
+  ],
+  "spare": [
+    {
+      "gpio": "PA2",
+      "u1_pin": "24",
+      "location": "顶部双焊盘左侧",
+      "candidate": "GPIO；TIM5_CH3 / AF2；USART2_TX / AF7",
+      "constraint": "当前未配置"
+    },
+    {
+      "gpio": "PA3",
+      "u1_pin": "21",
+      "location": "顶部双焊盘右侧",
+      "candidate": "GPIO；TIM5_CH4 / AF2；USART2_RX / AF7",
+      "constraint": "TIM9_CH2 与 PE6 同通道"
+    },
+    {
+      "gpio": "PD5",
+      "u1_pin": "104",
+      "location": "UART 组中间",
+      "candidate": "GPIO；USART2_TX / AF7",
+      "constraint": "MCU TX → 外设 RX"
+    },
+    {
+      "gpio": "PD6",
+      "u1_pin": "72",
+      "location": "UART 组最上",
+      "candidate": "GPIO；USART2_RX / AF7",
+      "constraint": "外设 TX → MCU RX"
+    },
+    {
+      "gpio": "PF7",
+      "u1_pin": "33",
+      "location": "2×4 排，上排第 1 列",
+      "candidate": "GPIO；TIM11_CH1 / AF3；ADC3_IN5",
+      "constraint": "TIM11 当前未配置"
+    },
+    {
+      "gpio": "PF8",
+      "u1_pin": "26",
+      "location": "2×4 排，下排第 1 列",
+      "candidate": "GPIO；TIM13_CH1 / AF9；ADC3_IN6",
+      "constraint": "TIM13 当前未配置"
+    },
+    {
+      "gpio": "PF9",
+      "u1_pin": "32",
+      "location": "2×4 排，上排第 2 列",
+      "candidate": "GPIO；TIM14_CH1 / AF9；ADC3_IN7",
+      "constraint": "TIM14 当前未配置"
+    },
+    {
+      "gpio": "PF10",
+      "u1_pin": "27",
+      "location": "2×4 排，下排第 2 列",
+      "candidate": "GPIO；ADC3_IN8",
+      "constraint": "无定时器 PWM 通道"
+    },
+    {
+      "gpio": "PC0",
+      "u1_pin": "31",
+      "location": "2×4 排，上排第 3 列",
+      "candidate": "GPIO；ADC1/2/3_IN10",
+      "constraint": "电池测压已取消，无分压网络"
+    },
+    {
+      "gpio": "PC1",
+      "u1_pin": "28",
+      "location": "2×4 排，下排第 3 列",
+      "candidate": "GPIO；ADC1/2/3_IN11",
+      "constraint": "当前未配置"
+    },
+    {
+      "gpio": "PC2",
+      "u1_pin": "30",
+      "location": "2×4 排，上排第 4 列",
+      "candidate": "GPIO；ADC1/2/3_IN12；SPI2_MISO / AF5",
+      "constraint": "此排没有完整 SPI2 时钟接口"
+    },
+    {
+      "gpio": "PC3",
+      "u1_pin": "29",
+      "location": "2×4 排，下排第 4 列",
+      "candidate": "GPIO；ADC1/2/3_IN13；SPI2_MOSI / AF5",
+      "constraint": "使用 SPI 需另接 SCK/片选"
+    }
+  ]
+}

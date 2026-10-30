@@ -1,0 +1,1594 @@
+[
+  {
+    "ref": "H1",
+    "num": "1",
+    "padId": "e9",
+    "pin": "1",
+    "net": "VCC",
+    "component": "0307fc3be9989269"
+  },
+  {
+    "ref": "H1",
+    "num": "2",
+    "padId": "e10",
+    "pin": "2",
+    "net": "VCC",
+    "component": "0307fc3be9989269"
+  },
+  {
+    "ref": "H2",
+    "num": "1",
+    "padId": "e9",
+    "pin": "1",
+    "net": "GND",
+    "component": "3864caa5cbfc8a6d"
+  },
+  {
+    "ref": "H2",
+    "num": "2",
+    "padId": "e10",
+    "pin": "2",
+    "net": "GND",
+    "component": "3864caa5cbfc8a6d"
+  },
+  {
+    "ref": "H4",
+    "num": "1",
+    "padId": "e9",
+    "pin": "1",
+    "net": "+5V",
+    "component": "6c659d1fa702a0cf"
+  },
+  {
+    "ref": "H4",
+    "num": "2",
+    "padId": "e10",
+    "pin": "2",
+    "net": "+5V",
+    "component": "6c659d1fa702a0cf"
+  },
+  {
+    "ref": "SW1",
+    "num": "1",
+    "padId": "e7",
+    "pin": "1",
+    "net": "",
+    "component": "4e3a1ba386e372fc"
+  },
+  {
+    "ref": "SW1",
+    "num": "2",
+    "padId": "e8",
+    "pin": "2",
+    "net": "VCC",
+    "component": "4e3a1ba386e372fc"
+  },
+  {
+    "ref": "SW1",
+    "num": "3",
+    "padId": "e9",
+    "pin": "3",
+    "net": "+12.6V",
+    "component": "4e3a1ba386e372fc"
+  },
+  {
+    "ref": "U1",
+    "num": "88",
+    "padId": "ie1",
+    "pin": "PF6",
+    "net": "PF6",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "87",
+    "padId": "ie2",
+    "pin": "PF5",
+    "net": "PF5",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "30",
+    "padId": "ie3",
+    "pin": "PC2",
+    "net": "PC2",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "29",
+    "padId": "ie4",
+    "pin": "PC3",
+    "net": "PC3",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "89",
+    "padId": "ie5",
+    "pin": "PF4",
+    "net": "PF4",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "86",
+    "padId": "ie6",
+    "pin": "PF3",
+    "net": "PF3",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "28",
+    "padId": "ie7",
+    "pin": "PC1",
+    "net": "PC1",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "31",
+    "padId": "ie8",
+    "pin": "PC0",
+    "net": "PC0",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "",
+    "padId": "ie9",
+    "pin": null,
+    "net": "",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "90",
+    "padId": "ie10",
+    "pin": "PF2",
+    "net": "PF2",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "85",
+    "padId": "ie11",
+    "pin": "PF1",
+    "net": "PF1",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "32",
+    "padId": "ie12",
+    "pin": "PF9",
+    "net": "PF9",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "27",
+    "padId": "ie13",
+    "pin": "PF10",
+    "net": "PF10",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "91",
+    "padId": "ie14",
+    "pin": "PF0",
+    "net": "PF0",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "84",
+    "padId": "ie15",
+    "pin": "PC13",
+    "net": "PC13",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "33",
+    "padId": "ie16",
+    "pin": "PF7",
+    "net": "PF7",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "26",
+    "padId": "ie17",
+    "pin": "PF8",
+    "net": "PF8",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "92",
+    "padId": "ie18",
+    "pin": "PA15",
+    "net": "PA15",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "83",
+    "padId": "ie19",
+    "pin": "PE6",
+    "net": "PE6",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "",
+    "padId": "ie20",
+    "pin": null,
+    "net": "",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "34",
+    "padId": "ie21",
+    "pin": "PA1",
+    "net": "PA1",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "25",
+    "padId": "ie22",
+    "pin": "PA0",
+    "net": "PA0",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "93",
+    "padId": "ie23",
+    "pin": "PE5",
+    "net": "PE5",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "82",
+    "padId": "ie24",
+    "pin": "PE4",
+    "net": "PE4",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "35",
+    "padId": "ie25",
+    "pin": "PF14",
+    "net": "PF14",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "24",
+    "padId": "ie26",
+    "pin": "PA2",
+    "net": "PA2",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "94",
+    "padId": "ie27",
+    "pin": "PE3",
+    "net": "PE3",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "81",
+    "padId": "ie28",
+    "pin": "PE2",
+    "net": "PE2",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "36",
+    "padId": "ie29",
+    "pin": "PB1",
+    "net": "PB1",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "23",
+    "padId": "ie30",
+    "pin": "PF13",
+    "net": "PF13",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "95",
+    "padId": "ie31",
+    "pin": "PG12",
+    "net": "PG12",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "80",
+    "padId": "ie32",
+    "pin": "PG13",
+    "net": "PG13",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "37",
+    "padId": "ie33",
+    "pin": "PC5",
+    "net": "PC5",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "22",
+    "padId": "ie34",
+    "pin": "PB0",
+    "net": "PB0",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "96",
+    "padId": "ie35",
+    "pin": "PG14",
+    "net": "PG14",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "79",
+    "padId": "ie36",
+    "pin": "PE0",
+    "net": "PE0",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "38",
+    "padId": "ie37",
+    "pin": "PA4",
+    "net": "PA4",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "21",
+    "padId": "ie38",
+    "pin": "PA3",
+    "net": "PA3",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "97",
+    "padId": "ie39",
+    "pin": "PE1",
+    "net": "PE1",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "78",
+    "padId": "ie40",
+    "pin": "PB9",
+    "net": "PB9",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "39",
+    "padId": "ie41",
+    "pin": "PA6",
+    "net": "PA6",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "20",
+    "padId": "ie42",
+    "pin": "PA5",
+    "net": "PA5",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "98",
+    "padId": "ie43",
+    "pin": "PB8",
+    "net": "PB8",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "77",
+    "padId": "ie44",
+    "pin": "PB7",
+    "net": "PB7",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "40",
+    "padId": "ie45",
+    "pin": "PC4",
+    "net": "PC4",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "99",
+    "padId": "ie46",
+    "pin": "PB6",
+    "net": "PB6",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "76",
+    "padId": "ie47",
+    "pin": "PB5",
+    "net": "PB5",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "41",
+    "padId": "ie48",
+    "pin": "PF11",
+    "net": "PF11",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "18",
+    "padId": "ie49",
+    "pin": "PB2",
+    "net": "PB2",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "100",
+    "padId": "ie50",
+    "pin": "PB4",
+    "net": "PB4",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "75",
+    "padId": "ie51",
+    "pin": "PB3",
+    "net": "PB3",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "42",
+    "padId": "ie52",
+    "pin": "PF15",
+    "net": "PF15",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "17",
+    "padId": "ie53",
+    "pin": "PF12",
+    "net": "PF12",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "101",
+    "padId": "ie54",
+    "pin": "PG15",
+    "net": "PG15",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "74",
+    "padId": "ie55",
+    "pin": "PG11",
+    "net": "PG11",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "43",
+    "padId": "ie56",
+    "pin": "PG1",
+    "net": "PG1",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "16",
+    "padId": "ie57",
+    "pin": "PG0",
+    "net": "PG0",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "102",
+    "padId": "ie58",
+    "pin": "PG10",
+    "net": "PG10",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "73",
+    "padId": "ie59",
+    "pin": "PG9",
+    "net": "PG9",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "19",
+    "padId": "ie60",
+    "pin": "PA7",
+    "net": "PA7",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "44",
+    "padId": "ie61",
+    "pin": "PE8",
+    "net": "PE8",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "15",
+    "padId": "ie62",
+    "pin": "PE7",
+    "net": "PE7",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "72",
+    "padId": "ie63",
+    "pin": "PD6",
+    "net": "PD6",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "103",
+    "padId": "ie64",
+    "pin": "PD7",
+    "net": "PD7",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "45",
+    "padId": "ie65",
+    "pin": "PE9",
+    "net": "PE9",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "14",
+    "padId": "ie66",
+    "pin": "PE10",
+    "net": "PE10",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "104",
+    "padId": "ie67",
+    "pin": "PD5",
+    "net": "PD5",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "71",
+    "padId": "ie68",
+    "pin": "PD4",
+    "net": "PD4",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "46",
+    "padId": "ie69",
+    "pin": "PE11",
+    "net": "PE11",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "13",
+    "padId": "ie70",
+    "pin": "PE12",
+    "net": "PE12",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "105",
+    "padId": "ie71",
+    "pin": "PD3",
+    "net": "PD3",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "70",
+    "padId": "ie72",
+    "pin": "PD2",
+    "net": "PD2",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "47",
+    "padId": "ie73",
+    "pin": "PE13",
+    "net": "PE13",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "12",
+    "padId": "ie74",
+    "pin": "PE14",
+    "net": "PE14",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "106",
+    "padId": "ie75",
+    "pin": "PD1",
+    "net": "PD1",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "69",
+    "padId": "ie76",
+    "pin": "PD0",
+    "net": "PD0",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "48",
+    "padId": "ie77",
+    "pin": "PE15",
+    "net": "PE15",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "11",
+    "padId": "ie78",
+    "pin": "PB10",
+    "net": "PB10",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "107",
+    "padId": "ie79",
+    "pin": "PC12",
+    "net": "PC12",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "68",
+    "padId": "ie80",
+    "pin": "PC11",
+    "net": "PC11",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "49",
+    "padId": "ie81",
+    "pin": "PB11",
+    "net": "PB11",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "10",
+    "padId": "ie82",
+    "pin": "PG4",
+    "net": "PG4",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "108",
+    "padId": "ie83",
+    "pin": "PC10",
+    "net": "PC10",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "67",
+    "padId": "ie84",
+    "pin": "PA8",
+    "net": "PA8",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "50",
+    "padId": "ie85",
+    "pin": "PG3",
+    "net": "PG3",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "9",
+    "padId": "ie86",
+    "pin": "PG2",
+    "net": "PG2",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "",
+    "padId": "ie87",
+    "pin": null,
+    "net": "",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "",
+    "padId": "ie88",
+    "pin": null,
+    "net": "",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "109",
+    "padId": "ie89",
+    "pin": "PA10",
+    "net": "PA10",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "66",
+    "padId": "ie90",
+    "pin": "PA9",
+    "net": "PA9",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "51",
+    "padId": "ie91",
+    "pin": "PD15",
+    "net": "PD15",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "8",
+    "padId": "ie92",
+    "pin": "PD14",
+    "net": "PD14",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "110",
+    "padId": "ie93",
+    "pin": "PC8",
+    "net": "PC8",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "65",
+    "padId": "ie94",
+    "pin": "PC9",
+    "net": "PC9",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "52",
+    "padId": "ie95",
+    "pin": "PB12",
+    "net": "PB12",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "7",
+    "padId": "ie96",
+    "pin": "PB13",
+    "net": "PB13",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "",
+    "padId": "ie97",
+    "pin": null,
+    "net": "",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "",
+    "padId": "ie98",
+    "pin": null,
+    "net": "",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "111",
+    "padId": "ie99",
+    "pin": "PC6",
+    "net": "PC6",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "64",
+    "padId": "ie100",
+    "pin": "PC7",
+    "net": "PC7",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "6",
+    "padId": "ie101",
+    "pin": "PB15",
+    "net": "PB15",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "53",
+    "padId": "ie102",
+    "pin": "PB14",
+    "net": "PB14",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "112",
+    "padId": "ie103",
+    "pin": "PG7",
+    "net": "PG7",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "63",
+    "padId": "ie104",
+    "pin": "PG8",
+    "net": "PG8",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "5",
+    "padId": "ie105",
+    "pin": "PD9",
+    "net": "PD9",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "54",
+    "padId": "ie106",
+    "pin": "PD8",
+    "net": "PD8",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "113",
+    "padId": "ie107",
+    "pin": "PG5",
+    "net": "PG5",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "62",
+    "padId": "ie108",
+    "pin": "PG6",
+    "net": "PG6",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "55",
+    "padId": "ie109",
+    "pin": "PD10",
+    "net": "PD10",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "4",
+    "padId": "ie110",
+    "pin": "PD11",
+    "net": "PD11",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "114",
+    "padId": "ie111",
+    "pin": "PA12",
+    "net": "PA12",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "61",
+    "padId": "ie112",
+    "pin": "PA11",
+    "net": "PA11",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "3",
+    "padId": "ie113",
+    "pin": "PD13",
+    "net": "PD13",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "56",
+    "padId": "ie114",
+    "pin": "PD12",
+    "net": "PD12",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "115",
+    "padId": "ie115",
+    "pin": "3V3",
+    "net": "+3.3V",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "60",
+    "padId": "ie116",
+    "pin": "3V3",
+    "net": "+3.3V",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "57",
+    "padId": "ie117",
+    "pin": "GND",
+    "net": "GND",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "2",
+    "padId": "ie118",
+    "pin": "GND",
+    "net": "GND",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "116",
+    "padId": "ie119",
+    "pin": "5V",
+    "net": "+5V",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "59",
+    "padId": "ie120",
+    "pin": "5V",
+    "net": "+5V",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "58",
+    "padId": "ie121",
+    "pin": "GND",
+    "net": "GND",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U1",
+    "num": "1",
+    "padId": "ie122",
+    "pin": "GND",
+    "net": "GND",
+    "component": "0fa811a5499744f7"
+  },
+  {
+    "ref": "U3",
+    "num": "4",
+    "padId": "e7",
+    "pin": "SDA",
+    "net": "PB9",
+    "component": "591d522fd6ca8c86"
+  },
+  {
+    "ref": "U3",
+    "num": "2",
+    "padId": "e8",
+    "pin": "GND",
+    "net": "+3.3V",
+    "component": "591d522fd6ca8c86"
+  },
+  {
+    "ref": "U3",
+    "num": "3",
+    "padId": "e9",
+    "pin": "SCL",
+    "net": "PB8",
+    "component": "591d522fd6ca8c86"
+  },
+  {
+    "ref": "U3",
+    "num": "1",
+    "padId": "e10",
+    "pin": "VCC",
+    "net": "GND",
+    "component": "591d522fd6ca8c86"
+  },
+  {
+    "ref": "U4",
+    "num": "16",
+    "padId": "e23",
+    "pin": "VM",
+    "net": "+12V",
+    "component": "9acf2d9235ee6189"
+  },
+  {
+    "ref": "U4",
+    "num": "15",
+    "padId": "e24",
+    "pin": "VCC",
+    "net": "+3.3V",
+    "component": "9acf2d9235ee6189"
+  },
+  {
+    "ref": "U4",
+    "num": "14",
+    "padId": "e25",
+    "pin": "GND",
+    "net": "GND",
+    "component": "9acf2d9235ee6189"
+  },
+  {
+    "ref": "U4",
+    "num": "13",
+    "padId": "e26",
+    "pin": "AO1",
+    "net": "AO1",
+    "component": "9acf2d9235ee6189"
+  },
+  {
+    "ref": "U4",
+    "num": "12",
+    "padId": "e27",
+    "pin": "AO2",
+    "net": "AO2",
+    "component": "9acf2d9235ee6189"
+  },
+  {
+    "ref": "U4",
+    "num": "11",
+    "padId": "e28",
+    "pin": "BO2",
+    "net": "BO2",
+    "component": "9acf2d9235ee6189"
+  },
+  {
+    "ref": "U4",
+    "num": "10",
+    "padId": "e29",
+    "pin": "BO1",
+    "net": "BO1",
+    "component": "9acf2d9235ee6189"
+  },
+  {
+    "ref": "U4",
+    "num": "9",
+    "padId": "e30",
+    "pin": "GND",
+    "net": "GND",
+    "component": "9acf2d9235ee6189"
+  },
+  {
+    "ref": "U4",
+    "num": "8",
+    "padId": "e31",
+    "pin": "GND",
+    "net": "GND",
+    "component": "9acf2d9235ee6189"
+  },
+  {
+    "ref": "U4",
+    "num": "7",
+    "padId": "e32",
+    "pin": "PWMB",
+    "net": "PE11",
+    "component": "9acf2d9235ee6189"
+  },
+  {
+    "ref": "U4",
+    "num": "6",
+    "padId": "e33",
+    "pin": "BIN2",
+    "net": "PD3",
+    "component": "9acf2d9235ee6189"
+  },
+  {
+    "ref": "U4",
+    "num": "5",
+    "padId": "e34",
+    "pin": "BIN1",
+    "net": "PD2",
+    "component": "9acf2d9235ee6189"
+  },
+  {
+    "ref": "U4",
+    "num": "4",
+    "padId": "e35",
+    "pin": "STBY",
+    "net": "PD4",
+    "component": "9acf2d9235ee6189"
+  },
+  {
+    "ref": "U4",
+    "num": "3",
+    "padId": "e36",
+    "pin": "AIN1",
+    "net": "PD0",
+    "component": "9acf2d9235ee6189"
+  },
+  {
+    "ref": "U4",
+    "num": "2",
+    "padId": "e37",
+    "pin": "AIN2",
+    "net": "PD1",
+    "component": "9acf2d9235ee6189"
+  },
+  {
+    "ref": "U4",
+    "num": "1",
+    "padId": "e38",
+    "pin": "PWMA",
+    "net": "PE9",
+    "component": "9acf2d9235ee6189"
+  },
+  {
+    "ref": "U5",
+    "num": "2",
+    "padId": "e20",
+    "pin": "IN+",
+    "net": "+12.6V",
+    "component": "0301f0a049458386"
+  },
+  {
+    "ref": "U5",
+    "num": "3",
+    "padId": "e21",
+    "pin": "IN-",
+    "net": "GND",
+    "component": "0301f0a049458386"
+  },
+  {
+    "ref": "U5",
+    "num": "4",
+    "padId": "e22",
+    "pin": "IN-",
+    "net": "GND",
+    "component": "0301f0a049458386"
+  },
+  {
+    "ref": "U5",
+    "num": "5",
+    "padId": "e23",
+    "pin": "OUT-",
+    "net": "GND",
+    "component": "0301f0a049458386"
+  },
+  {
+    "ref": "U5",
+    "num": "6",
+    "padId": "e24",
+    "pin": "OUT-",
+    "net": "GND",
+    "component": "0301f0a049458386"
+  },
+  {
+    "ref": "U5",
+    "num": "7",
+    "padId": "e25",
+    "pin": "OUT+",
+    "net": "+5V",
+    "component": "0301f0a049458386"
+  },
+  {
+    "ref": "U5",
+    "num": "8",
+    "padId": "e26",
+    "pin": "OUT+",
+    "net": "+5V",
+    "component": "0301f0a049458386"
+  },
+  {
+    "ref": "U5",
+    "num": "1",
+    "padId": "e27",
+    "pin": "IN+",
+    "net": "+12.6V",
+    "component": "0301f0a049458386"
+  },
+  {
+    "ref": "U6",
+    "num": "2",
+    "padId": "e20",
+    "pin": "IN+",
+    "net": "+12.6V",
+    "component": "9067a04749d1fc82"
+  },
+  {
+    "ref": "U6",
+    "num": "3",
+    "padId": "e21",
+    "pin": "IN-",
+    "net": "GND",
+    "component": "9067a04749d1fc82"
+  },
+  {
+    "ref": "U6",
+    "num": "4",
+    "padId": "e22",
+    "pin": "IN-",
+    "net": "GND",
+    "component": "9067a04749d1fc82"
+  },
+  {
+    "ref": "U6",
+    "num": "5",
+    "padId": "e23",
+    "pin": "OUT-",
+    "net": "GND",
+    "component": "9067a04749d1fc82"
+  },
+  {
+    "ref": "U6",
+    "num": "6",
+    "padId": "e24",
+    "pin": "OUT-",
+    "net": "GND",
+    "component": "9067a04749d1fc82"
+  },
+  {
+    "ref": "U6",
+    "num": "7",
+    "padId": "e25",
+    "pin": "OUT+",
+    "net": "+12V",
+    "component": "9067a04749d1fc82"
+  },
+  {
+    "ref": "U6",
+    "num": "8",
+    "padId": "e26",
+    "pin": "OUT+",
+    "net": "+12V",
+    "component": "9067a04749d1fc82"
+  },
+  {
+    "ref": "U6",
+    "num": "1",
+    "padId": "e27",
+    "pin": "IN+",
+    "net": "+12.6V",
+    "component": "9067a04749d1fc82"
+  },
+  {
+    "ref": "U8",
+    "num": "1",
+    "padId": "e7",
+    "pin": "1",
+    "net": "VCC",
+    "component": "69e6960661cb315f"
+  },
+  {
+    "ref": "U8",
+    "num": "2",
+    "padId": "e8",
+    "pin": "2",
+    "net": "GND",
+    "component": "69e6960661cb315f"
+  },
+  {
+    "ref": "P1",
+    "num": "1",
+    "padId": "e7",
+    "pin": "1",
+    "net": "+3.3V",
+    "component": "23138a3aaa1dc88e"
+  },
+  {
+    "ref": "P1",
+    "num": "2",
+    "padId": "e8",
+    "pin": "2",
+    "net": "PB6",
+    "component": "23138a3aaa1dc88e"
+  },
+  {
+    "ref": "P1",
+    "num": "3",
+    "padId": "e9",
+    "pin": "3",
+    "net": "PB7",
+    "component": "23138a3aaa1dc88e"
+  },
+  {
+    "ref": "P1",
+    "num": "4",
+    "padId": "e10",
+    "pin": "4",
+    "net": "PC6",
+    "component": "23138a3aaa1dc88e"
+  },
+  {
+    "ref": "P1",
+    "num": "5",
+    "padId": "e11",
+    "pin": "5",
+    "net": "PG5",
+    "component": "23138a3aaa1dc88e"
+  },
+  {
+    "ref": "P1",
+    "num": "6",
+    "padId": "e12",
+    "pin": "6",
+    "net": "GND",
+    "component": "23138a3aaa1dc88e"
+  },
+  {
+    "ref": "U2",
+    "num": "1",
+    "padId": "e3",
+    "pin": "1",
+    "net": "PG1",
+    "component": "dc3699251dd46d48"
+  },
+  {
+    "ref": "U2",
+    "num": "2",
+    "padId": "e4",
+    "pin": "2",
+    "net": "GND",
+    "component": "dc3699251dd46d48"
+  },
+  {
+    "ref": "U7",
+    "num": "1",
+    "padId": "e3",
+    "pin": "1",
+    "net": "PG0",
+    "component": "62f760188e86203e"
+  },
+  {
+    "ref": "U7",
+    "num": "2",
+    "padId": "e4",
+    "pin": "2",
+    "net": "GND",
+    "component": "62f760188e86203e"
+  },
+  {
+    "ref": "P4",
+    "num": "1",
+    "padId": "e7",
+    "pin": "1",
+    "net": "AO1",
+    "component": "b5a4ba94f1108c06"
+  },
+  {
+    "ref": "P4",
+    "num": "2",
+    "padId": "e8",
+    "pin": "2",
+    "net": "GND",
+    "component": "b5a4ba94f1108c06"
+  },
+  {
+    "ref": "P4",
+    "num": "3",
+    "padId": "e9",
+    "pin": "3",
+    "net": "PA1",
+    "component": "b5a4ba94f1108c06"
+  },
+  {
+    "ref": "P4",
+    "num": "4",
+    "padId": "e10",
+    "pin": "4",
+    "net": "PA0",
+    "component": "b5a4ba94f1108c06"
+  },
+  {
+    "ref": "P4",
+    "num": "5",
+    "padId": "e11",
+    "pin": "5",
+    "net": "+5V",
+    "component": "b5a4ba94f1108c06"
+  },
+  {
+    "ref": "P4",
+    "num": "6",
+    "padId": "e12",
+    "pin": "6",
+    "net": "AO2",
+    "component": "b5a4ba94f1108c06"
+  },
+  {
+    "ref": "P5",
+    "num": "1",
+    "padId": "e7",
+    "pin": "1",
+    "net": "BO1",
+    "component": "5a85070bba9c17bf"
+  },
+  {
+    "ref": "P5",
+    "num": "2",
+    "padId": "e8",
+    "pin": "2",
+    "net": "GND",
+    "component": "5a85070bba9c17bf"
+  },
+  {
+    "ref": "P5",
+    "num": "3",
+    "padId": "e9",
+    "pin": "3",
+    "net": "PB5",
+    "component": "5a85070bba9c17bf"
+  },
+  {
+    "ref": "P5",
+    "num": "4",
+    "padId": "e10",
+    "pin": "4",
+    "net": "PB4",
+    "component": "5a85070bba9c17bf"
+  },
+  {
+    "ref": "P5",
+    "num": "5",
+    "padId": "e11",
+    "pin": "5",
+    "net": "+5V",
+    "component": "5a85070bba9c17bf"
+  },
+  {
+    "ref": "P5",
+    "num": "6",
+    "padId": "e12",
+    "pin": "6",
+    "net": "BO2",
+    "component": "5a85070bba9c17bf"
+  },
+  {
+    "ref": "P2",
+    "num": "1",
+    "padId": "e7",
+    "pin": "1",
+    "net": "GND",
+    "component": "0f743bf33c9794e9"
+  },
+  {
+    "ref": "P2",
+    "num": "2",
+    "padId": "e8",
+    "pin": "2",
+    "net": "PF3",
+    "component": "0f743bf33c9794e9"
+  },
+  {
+    "ref": "P2",
+    "num": "3",
+    "padId": "e9",
+    "pin": "3",
+    "net": "PF5",
+    "component": "0f743bf33c9794e9"
+  },
+  {
+    "ref": "P2",
+    "num": "4",
+    "padId": "e10",
+    "pin": "4",
+    "net": "PF6",
+    "component": "0f743bf33c9794e9"
+  },
+  {
+    "ref": "P2",
+    "num": "5",
+    "padId": "e11",
+    "pin": "5",
+    "net": "PF4",
+    "component": "0f743bf33c9794e9"
+  },
+  {
+    "ref": "P2",
+    "num": "6",
+    "padId": "e12",
+    "pin": "6",
+    "net": "+5V",
+    "component": "0f743bf33c9794e9"
+  },
+  {
+    "ref": "U9",
+    "num": "1",
+    "padId": "e7",
+    "pin": "1",
+    "net": "+12V",
+    "component": "e68867701a2b5f23"
+  },
+  {
+    "ref": "U9",
+    "num": "2",
+    "padId": "e8",
+    "pin": "2",
+    "net": "GND",
+    "component": "e68867701a2b5f23"
+  }
+]

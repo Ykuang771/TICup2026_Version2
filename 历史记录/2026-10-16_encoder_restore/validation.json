@@ -1,0 +1,20 @@
+{
+  "right": {
+    "A": "PB4",
+    "B": "PB5",
+    "timer": "TIM3"
+  },
+  "step": {
+    "A": "PB6",
+    "B": "PB7",
+    "timer": "TIM4"
+  },
+  "matches_original_baseline_except_right_encoder_pin_move": true,
+  "unique_ioc_entries": 41,
+  "existing_debug_elf_unchanged": true,
+  "flashed": false,
+  "compiled_source_files": 33,
+  "link_exit": 0,
+  "build_warnings": 0,
+  "new_elf_sha256": "a457be228723d0d8f7b194935d2bcf9e42f8bc169c5e85b7248eb5a3f7b63d48"
+}

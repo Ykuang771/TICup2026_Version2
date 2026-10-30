@@ -1,0 +1,381 @@
+--- a/Workspace_电子系统设计/Followline/Followline.ioc
++++ b/Workspace_电子系统设计/Followline/Followline.ioc
+@@ -376,10 +376,10 @@
+ Mcu.Pin34=VP_TIM9_VS_ClockSourceINT
+ Mcu.Pin35=PC0
+ Mcu.Pin36=PA0-WKUP
+-Mcu.Pin37=PD8
+-Mcu.Pin38=PD9
+-Mcu.Pin39=PD10
+-Mcu.Pin40=PD11
++Mcu.Pin37=PF3
++Mcu.Pin38=PF5
++Mcu.Pin39=PF6
++Mcu.Pin40=PF4
+ Mcu.PinsNb=41
+ Mcu.IP0=ADC1
+ Mcu.IP1=DMA
+@@ -398,19 +398,19 @@
+ Mcu.IP14=TIM2
+ Mcu.IP15=TIM3
+ Mcu.IPNb=16
+-PD8.GPIOParameters=GPIO_Label
+-PD8.GPIO_Label=TRACK_OUT
+-PD8.Locked=true
+-PD8.Signal=GPIO_Input
+-PD9.GPIOParameters=GPIO_Label
+-PD9.GPIO_Label=TRACK_AD0
+-PD9.Locked=true
+-PD9.Signal=GPIO_Output
+-PD10.GPIOParameters=GPIO_Label
+-PD10.GPIO_Label=TRACK_AD1
+-PD10.Locked=true
+-PD10.Signal=GPIO_Output
+-PD11.GPIOParameters=GPIO_Label
+-PD11.GPIO_Label=TRACK_AD2
+-PD11.Locked=true
+-PD11.Signal=GPIO_Output
++PF3.GPIOParameters=GPIO_Label
++PF3.GPIO_Label=TRACK_OUT
++PF3.Locked=true
++PF3.Signal=GPIO_Input
++PF5.GPIOParameters=GPIO_Label
++PF5.GPIO_Label=TRACK_AD0
++PF5.Locked=true
++PF5.Signal=GPIO_Output
++PF6.GPIOParameters=GPIO_Label
++PF6.GPIO_Label=TRACK_AD1
++PF6.Locked=true
++PF6.Signal=GPIO_Output
++PF4.GPIOParameters=GPIO_Label
++PF4.GPIO_Label=TRACK_AD2
++PF4.Locked=true
++PF4.Signal=GPIO_Output
+--- a/Workspace_电子系统设计/Followline/Core/Inc/main.h
++++ b/Workspace_电子系统设计/Followline/Core/Inc/main.h
+@@ -119,14 +119,14 @@
+ #define OLED_SDA_Pin GPIO_PIN_9
+ #define OLED_SDA_GPIO_Port GPIOB
+ 
+-#define TRACK_AD0_Pin GPIO_PIN_9
+-#define TRACK_AD0_GPIO_Port GPIOD
+-#define TRACK_AD1_Pin GPIO_PIN_10
+-#define TRACK_AD1_GPIO_Port GPIOD
+-#define TRACK_AD2_Pin GPIO_PIN_11
+-#define TRACK_AD2_GPIO_Port GPIOD
+-#define TRACK_OUT_Pin GPIO_PIN_8
+-#define TRACK_OUT_GPIO_Port GPIOD
++#define TRACK_AD0_Pin GPIO_PIN_5
++#define TRACK_AD0_GPIO_Port GPIOF
++#define TRACK_AD1_Pin GPIO_PIN_6
++#define TRACK_AD1_GPIO_Port GPIOF
++#define TRACK_AD2_Pin GPIO_PIN_4
++#define TRACK_AD2_GPIO_Port GPIOF
++#define TRACK_OUT_Pin GPIO_PIN_3
++#define TRACK_OUT_GPIO_Port GPIOF
+ 
+ /* USER CODE BEGIN Private defines */
+ 
+--- a/Workspace_电子系统设计/Followline/Core/Src/gpio.c
++++ b/Workspace_电子系统设计/Followline/Core/Src/gpio.c
+@@ -51,6 +51,7 @@
+   __HAL_RCC_GPIOE_CLK_ENABLE();
+   __HAL_RCC_GPIOB_CLK_ENABLE();
+   __HAL_RCC_GPIOD_CLK_ENABLE();
++  __HAL_RCC_GPIOF_CLK_ENABLE();
+ 
+   /*Configure GPIO pin Output Level */
+   HAL_GPIO_WritePin(GPIOE, STEP_DIR_Pin|STEP_EN_Pin, GPIO_PIN_RESET);
+@@ -60,15 +61,15 @@
+                           |MOTOR_STBY_Pin, GPIO_PIN_RESET);
+ 
+   /* 8-GS address lines: start with channel 1 (AD2:AD0 = 000). */
+-  HAL_GPIO_WritePin(GPIOD, TRACK_AD0_Pin|TRACK_AD1_Pin|TRACK_AD2_Pin,
++  HAL_GPIO_WritePin(GPIOF, TRACK_AD0_Pin|TRACK_AD1_Pin|TRACK_AD2_Pin,
+                     GPIO_PIN_RESET);
+   GPIO_InitStruct.Pin = TRACK_AD0_Pin|TRACK_AD1_Pin|TRACK_AD2_Pin;
+   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+   GPIO_InitStruct.Pull = GPIO_NOPULL;
+   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+-  HAL_GPIO_Init(GPIOD, &GPIO_InitStruct);
++  HAL_GPIO_Init(GPIOF, &GPIO_InitStruct);
+ 
+-  /* 8-GS multiplexed digital output; PD8 is an FT input. */
++  /* 8-GS multiplexed digital output; PF3 is an FT digital input (not ADC mode). */
+   GPIO_InitStruct.Pin = TRACK_OUT_Pin;
+   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+   GPIO_InitStruct.Pull = GPIO_NOPULL;
+--- a/docs/八路灰度巡线接线.md
++++ b/docs/八路灰度巡线接线.md
+@@ -1,52 +1,41 @@
+ # 八路灰度巡线模块：PCB 接线基线
+ 
+-日期：2026-10-16。适用芯片：STM32F407ZGT6，LQFP144。本版替代上一版 PG6/PG7/PG8/PG10 方案。
++日期：2026-10-16。适用STM32F407ZGT6、LQFP144。当前PF方案替代此前PD8～PD11和更早PG方案；按用户指定顺序分配，不按PF脚号重新排序。
+ 
+-## 最终接线
++## 当前接线
+ 
+-| PCB接口脚号 | 模块信号 | MCU/电源网络 | LQFP144脚号 | MCU模式 |
++| P2接口脚号 | 模块信号 | MCU/电源网络 | LQFP144脚号 | MCU模式 |
+ |---|---|---|---:|---|
+ | 1 | GND | GND | - | 与主控共地 |
+-| 2 | OUT | PD8 / TRACK_OUT | 77 | 数字输入，无上下拉，FT |
+-| 3 | AD0 | PD9 / TRACK_AD0 | 78 | 推挽输出，无上下拉，低速，初始0 |
+-| 4 | AD1 | PD10 / TRACK_AD1 | 79 | 同上 |
+-| 5 | AD2 | PD11 / TRACK_AD2 | 80 | 同上 |
++| 2 | OUT | PF3 / TRACK_OUT | 13 | 数字输入，无上下拉，FT |
++| 3 | AD0 | PF5 / TRACK_AD0 | 15 | 推挽输出，无上下拉，低速，初始0 |
++| 4 | AD1 | PF6 / TRACK_AD1 | 18 | 同上 |
++| 5 | AD2 | PF4 / TRACK_AD2 | 14 | 同上 |
+ | 6 | 5V | 稳压5V逻辑支路 | - | 模块5V、标称85mA |
+ 
+-**为什么这样分配：** PD8～PD11在芯片同一侧连续排列（物理77～80脚），同属GPIOD，容易集中引向连接器；信号顺序OUT、AD0、AD1、AD2也与模块图示一致。它们在当前工程中未被其他功能占用。其余电机、编码器、限位、按键、OLED、视觉及调试的引脚均不调整。
++对应原名称：PD8→PF3、PD9→PF5、PD10→PF6、PD11→PF4。四脚在当前工程未被其他功能占用；按开发板右下方排针与连接器布局减少绕线。芯片物理脚号并非四脚完全连续，不能沿用旧PD方案的77～80脚说明。
+ 
+-PCB上设置一个6针连接器，建议命名J_TRACK，按 `1 GND / 2 OUT / 3 AD0 / 4 AD1 / 5 AD2 / 6 5V` 接线；连接器封装针距和防呆方式按实际线束选择。若与模块XH2.54口配套，按实物确认具体连接器与线序。上述脚号是本PCB接口定义，不是未经核对的模块插座编号。
++PCB接口顺序仍为GND、OUT、AD0、AD1、AD2、5V。这里是用户截图P2的板端针号；模块插座、连接器配合面和线束两端须按丝印核对，翻面会镜像，不按线色猜测。模块图见[官方资料PDF](../使用手册/八路灰度巡线模块_资料整理.pdf)。
+ 
+-模块原厂背面六针图示为 `GND OUT AD0 AD1 AD2 5V`，翻面观察会镜像。画原理图和接线时以丝印/网络名为准；PCB顶视图、连接器配合面和线束两端针序必须相互核对，不能只按左右或线色。接线图见[官方资料PDF](../使用手册/八路灰度巡线模块_资料整理.pdf)。
++## 资源与电平
+ 
+-## 已删除的旧预留
+-
+-- PF3～PF10：移除旧8路独立输入的宏、GPIO初始化和CubeMX分配，现在空闲。
+-- PD5/PD6：移除旧循迹USART2预留，连同USART2初始化、句柄、MSP和中断配置一起删除，现在空闲。
+-- PG6/PG7/PG8/PG10：撤销上一版8-GS分配，现在空闲。
+-- 不为上述旧方案再画循迹接口或接线。应用GPIO从上一版43个减少至33个，另保留PA13/PA14两个SWD脚。
+-
+-## 电平与PCB细节
+-
+-1. 模块供电5V，GND与MCU共地；不要接电池原电压。接口附近建议为5V加100nF和适当的储能电容，电源回流不要经过电机大电流路径。
+-2. PD8在ST数据手册Table 7标为FT（5V容忍），配置为数字输入、无上下拉；在满足正常供电、电气限制和板上无冲突连接的条件下，可接3.3V/5V数字OUT。FT不表示MCU能输出5V；不要改为模拟模式后沿用结论，不要在MCU未供电时向其送入模块信号。
+-3. 三根地址由3.3V MCU输出。亚博公开页面未给出AD输入门限，因此3.3V能否可靠选通尚待实测。PCB布局应给三路3.3V→5V单向电平转换留位置或确定兼容后直连；选用明确支持3.3V输入门限的器件，不能随意用5V CMOS缓冲器替代。不向MCU推挽脚外加5V上拉。
+-4. 四根信号成组短走线，连接器靠近PD8～PD11一侧放置，并与电机PWM、动力线和开关电源高噪声节点保持距离；这只是布局建议，本次未生成或验收PCB文件。
++- PD8～PD11现已释放。旧PF3～PF10八路并行输入仍取消，现仅PF3～PF6用于四线选通；PF7～PF10空闲。旧USART2的PD5/PD6及更早PG接口仍取消。应用GPIO仍为33个，SWD另2个。
++- PF3在ST数据手册Table 7中为FT（5V容忍），当前只设数字输入无上下拉，不启用ADC3_IN9；在正常供电、电气限制及板上无冲突连接的条件下，可接3.3V/5V数字OUT。不能在模拟模式沿用FT结论，也不向未供电MCU送入信号。
++- 三根地址线输出3.3V。模块AD输入门限仍未验收；需实测3.3V选通可靠性，必要时采用有明确输入门限的3.3V→5V单向电平转换，不向MCU推挽脚加5V上拉。
++- 模块用5V，不能接电池原电压。保持共地，接口附近放置100nF和适当储能电容；信号成组短走线，避开电机动力/PWM及开关电源噪声节点，地回流不经过大电流路径。
+ 
+ ## 读取方法
+ 
+-AD0为最低位。按AD2/AD1/AD0为000、001、010、011、100、101、110、111依次选择CH1～CH8，均从PD8读取数字量。
++AD0为最低位。按AD2/AD1/AD0为000～111依次选择CH1～CH8：设置PF4/PF6/PF5地址 → 等待实测稳定时间 → 从PF3读取数字量。PF脚号不决定地址位序。初始化000仅代表选CH1，当前没有新增扫描应用。
+ 
+-软件流程：设置PD11/PD10/PD9地址 → 等待实测稳定时间 → 读取PD8 → 保存对应通道。官方没有给出切换延时、黑白输出极性或校准流程，不能编造固定参数。安装后逐通道核对左右顺序。初始化地址000只代表选CH1，当前尚未加入八路扫描。
++切换延时、黑白极性、安装左右顺序和校准须实测，不编造参数。官方安装图建议离地16～24mm；参数表红/绿/蓝光14～22mm、白光10～30mm，按实际版本验证。
+ 
+-官方安装图建议离地16～24mm；参数表红/绿/蓝光款14～22mm，白光款10～30mm。按实际版本和赛道验证。
++## 当前状态与证据
+ 
+-## 当前状态
+-
+-工程 `.ioc`、宏、GPIO初始化和UART2清理已同步；构建结果、备份和属性核验见[PCB修订记录](../runs/2026-10-16_8gs_pcb/README.md)。未烧录、未做模块读数或电平实测，既有Debug ELF与板上视觉固件保留。当前主程序复位后仍会运行左轮测试，实物调试前需考虑该既有行为。
++.ioc、main.h、GPIOF时钟与GPIO初始化、接线表和项目枢纽已同步，验证见[PF接口修订记录](../runs/2026-10-16_track_pf3456/README.md)。旧PD方案记录保留为历史。没有修改EDA工程、烧录或做模块电平/读数验收；既有Debug ELF及板上视觉固件保持，当前固件复位后仍会执行左轮测试。
+ 
+ ## 来源
+ 
+-- [亚博8-GS官方资料](https://www.yahboom.com/study_module/8-GS)与[离线PDF](../使用手册/八路灰度巡线模块_资料整理.pdf)：接口、线序、供电、选型及安装。
+-- [ST STM32F407ZG数据手册DS8626 Rev12](https://www.st.com/resource/en/datasheet/stm32f407zg.pdf)：Table7，PDF第55页确认PD8/9/10/11为LQFP144的77/78/79/80脚，均FT；FT条件及供电限制见脚注和电气章节。
+-- 当前 `Followline.ioc`、`Core/Inc/main.h`、`Core/Src/gpio.c` 及[总配置](./总配置_不要轻易更改.md)。
++- [ST官方数据手册](https://www.st.com.cn/resource/en/datasheet/stm32f405rg.pdf)：Table 7，PF3/PF4/PF5/PF6分别为LQFP144物理13/14/15/18脚，均标FT；电气条件见脚注及电气章节。
++- [亚博8-GS官方资料](https://www.yahboom.com/study_module/8-GS)及本地PDF：模块接口、供电和安装要求。
++- 当前Followline.ioc、Core/Inc/main.h、Core/Src/gpio.c及[总配置](./总配置_不要轻易更改.md)。
+--- a/docs/总配置_不要轻易更改.md
++++ b/docs/总配置_不要轻易更改.md
+@@ -2,7 +2,7 @@
+ 
+ > **编码器接线修订（2026-10-16，当前有效）：** 左轮 A/B 保持 PA0/PA1（TIM2）；右轮 A/B 改为 PB4/PB5（TIM3）；MS42CG 步进编码器 A/B 保持 PB6/PB7（TIM4）。步进 PWM 反馈 PC6/TIM8、Z 相 PG5、两轮 PWM PE9/PE11及视觉 I2C 不变。PA6/PA7 已释放。已按用户更正撤回右轮与步进编码器互换，采用最初的右轮 PB4/PB5 方案，详见[编码器修订记录](../runs/2026-10-16_encoder_restore/README.md)。
+ 
+-> **PCB 接线基线（2026-10-16，替代此前保留预留的方案）：** 8-GS 使用 PD8=OUT、PD9=AD0、PD10=AD1、PD11=AD2，对应 LQFP144 物理77～80脚，连续同侧，按模块信号顺序引出。PF3～PF10、PD5/PD6及USART2旧循迹预留已删除，上一版PG6/PG7/PG8/PG10接口已撤销。现为33个应用GPIO+2个SWD；该轮其余功能分配不变；编码器现以页首修订为准。当前接线以[八路灰度巡线接线](./八路灰度巡线接线.md)为准。
++> **循迹 PCB 接线基线（2026-10-16，当前有效）：** 8-GS 使用 PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2；P2针序为GND、PF3、PF5、PF6、PF4、5V。PF3为数字输入无上下拉，PF5/PF6/PF4为推挽输出初始000；PD8～PD11释放。旧八路并行输入和USART2预留仍取消，PF7～PF10空闲。现为33个应用GPIO+2个SWD；编码器按页首说明，其他功能保持。当前接线以[八路灰度巡线接线](./八路灰度巡线接线.md)为准。
+ 
+ 
+ 原配置基线日期：2026-10-04；视觉 I2C 修订与实测状态更新：2026-10-16。适用工程：`Workspace_电子系统设计/Followline`。主控：STM32F407ZGT6，LQFP144。维护人：待填写。
+@@ -19,7 +19,7 @@
+ | 车轮动力 | TB6612 双路 H 桥，A 路左轮、B 路右轮 | 左轮通过开环 PWM 测试；右轮待验收 |
+ | 步进动力 | MS42CG + 已确认选用的 D36A | 控制脚已配置，D36A 电气参数和运动仍待核验 |
+ | 步进反馈 | MS42CG 内置编码器 A/B、PWM、Z | 外设已配置，未完成反馈解码与实测 |
+-| 循迹 | 亚博 8-GS 八路灰度模块，用户已确认符合要求 | PD9/PD10/PD11 地址输出 + PD8 数字输入；GPIO已配置，未烧录/实测；旧并行/串口预留已删除 |
++| 循迹 | 亚博 8-GS 八路灰度模块，用户已确认符合要求 | PF5/PF6/PF4 地址输出 + PF3 数字输入；GPIO已配置，未烧录/实测；旧并行/串口预留已删除 |
+ | 视觉 | MaixCAM2；MaixVision 是开发工具 | 当前 I2C7(A8/SCL、A9/SDA)→F407 I2C2(PB10/PB11)，代码已切换，换线后待实测；此前 I2C6/A1/A0 链路和位置显示已验证 |
+ | 显示 | 现有 OLED 中选一块，车载屏不大于 2 英寸 | I2C1 已配置；型号、地址和驱动待确认 |
+ | 后续 PCB | F407 与电源电路集成到自绘 PCB | 尚属后续设计；当前开发板供电与裸芯片 PCB 不能混为一谈 |
+@@ -52,8 +52,8 @@
+ | MS42CG Z | PG5 | 上升沿 EXTI5，无上下拉 | 编码器 Z 输入；回调尚未实现 |
+ | 原点 / 下限位 | PG3 | 上拉，下降沿 EXTI3 | 当前按动作拉低规划，实际常开/常闭接法待确认 |
+ | 上限位 | PG4 | 上拉，下降沿 EXTI4 | 同上；电机轴 Z 相不能替代丝杆端部限位 |
+-| 8-GS AD0 / AD1 / AD2 | PD9 / PD10 / PD11 | 推挽输出，无上下拉，低速，初始 000 | 通道地址低位 / 中位 / 高位；模块地址输入的 3.3 V 兼容性待实测 |
+-| 8-GS OUT | PD8 | 数字输入，无上下拉 | 选中通道读数；FT 脚，电气条件与接线见下文专用说明 |
++| 8-GS AD0 / AD1 / AD2 | PF5 / PF6 / PF4 | 推挽输出，无上下拉，低速，初始 000 | 通道地址低位 / 中位 / 高位；模块地址输入的 3.3 V 兼容性待实测 |
++| 8-GS OUT | PF3 | 数字输入，无上下拉 | 选中通道读数；FT 脚，电气条件与接线见下文专用说明 |
+ | 视觉 I2C SCL | PB10 | I2C2_SCL，AF4，开漏，100 kHz | 接 MaixCAM2 排针 A8 / I2C7_SCL；核对现有上拉，必要时上拉至 3.3 V |
+ | 视觉 I2C SDA | PB11 | I2C2_SDA，AF4，开漏，100 kHz | 接 MaixCAM2 排针 A9 / I2C7_SDA；与 SCL 不交叉 |
+ | 调试 TX / RX | PG14 / PG9 | USART6，AF8，115200，8N1 | 接 3.3 V TTL 串口设备，收发交叉、共地 |
+@@ -66,7 +66,7 @@
+ 
+ 来源：[MS42CG 使用手册](../使用手册/MS42CG使用手册-20260731.pdf)。手册的编码器接口包含 GND、Z、PWM、B、A、VCC，按手册连接器视角核对；编码器供电为 3.3 V，电机绕组接 D36A 动力输出。D36A 若为光耦差分端子，STEP/DIR/EN 是功能对应关系，不能未经核对就把端子正负直接接 MCU。
+ 
+-当前8-GS使用3位地址+1位数字输出，不用ADC或UART；旧PF3～PF10和USART2配置已删除。接线见[八路灰度巡线接线](./八路灰度巡线接线.md)。多块同地址 OLED 不能在当前总线上分别寻址，当前方案只使用一块。
++当前8-GS使用3位地址+1位数字输出，不用ADC或UART；旧八路并行输入和USART2配置已删除；PF3～PF6现用于四线选通接口。接线见[八路灰度巡线接线](./八路灰度巡线接线.md)。多块同地址 OLED 不能在当前总线上分别寻址，当前方案只使用一块。
+ 
+ ## 3. 时钟、定时器与中断
+ 
+--- a/docs/GPIO资源与接线方案.md
++++ b/docs/GPIO资源与接线方案.md
+@@ -2,7 +2,7 @@
+ 
+ > **编码器接线修订（2026-10-16，当前有效）：** 左轮 A/B 保持 PA0/PA1（TIM2）；右轮 A/B 改为 PB4/PB5（TIM3）；MS42CG 步进编码器 A/B 保持 PB6/PB7（TIM4）。步进 PWM 反馈 PC6/TIM8、Z 相 PG5、两轮 PWM PE9/PE11及视觉 I2C 不变。PA6/PA7 已释放。已按用户更正撤回右轮与步进编码器互换，采用最初的右轮 PB4/PB5 方案，详见[编码器修订记录](../runs/2026-10-16_encoder_restore/README.md)。
+ 
+-> **PCB 接线基线（2026-10-16，替代此前保留预留的方案）：** 8-GS 使用 PD8=OUT、PD9=AD0、PD10=AD1、PD11=AD2，对应 LQFP144 物理77～80脚，连续同侧，按模块信号顺序引出。PF3～PF10、PD5/PD6及USART2旧循迹预留已删除，上一版PG6/PG7/PG8/PG10接口已撤销。现为33个应用GPIO+2个SWD；该轮其余功能分配不变；编码器现以页首修订为准。当前接线以[八路灰度巡线接线](./八路灰度巡线接线.md)为准。
++> **循迹 PCB 接线基线（2026-10-16，当前有效）：** 8-GS 使用 PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2；P2针序为GND、PF3、PF5、PF6、PF4、5V。PF3为数字输入无上下拉，PF5/PF6/PF4为推挽输出初始000；PD8～PD11释放。旧八路并行输入和USART2预留仍取消，PF7～PF10空闲。现为33个应用GPIO+2个SWD；编码器按页首说明，其他功能保持。当前接线以[八路灰度巡线接线](./八路灰度巡线接线.md)为准。
+ 
+ 
+ 
+@@ -118,7 +118,7 @@
+ 
+ ### 八路灰度巡线模块：PCB版四线信号接口
+ 
+-亚博8-GS使用PD8=OUT、PD9=AD0、PD10=AD1、PD11=AD2。四脚位于LQFP144物理77～80脚，同侧连续，OUT输入为FT，三根地址为推挽输出。六针接口按GND、OUT、AD0、AD1、AD2、5V排列，详见[接线说明](./八路灰度巡线接线.md)。旧PF3～PF10及USART2预留已取消，不再为它们做循迹接口。
++亚博8-GS使用PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2。PF3/PF4/PF5/PF6对应LQFP144物理13/14/15/18脚；按开发板排针位置集中布线，OUT为FT数字输入，三根地址为推挽输出。六针接口按GND、OUT、AD0、AD1、AD2、5V排列，详见[接线说明](./八路灰度巡线接线.md)。旧八路并行输入及USART2预留已取消；PF3～PF6现复用为四线选通接口，PF7～PF10空闲。
+ 
+ ### 视觉设备、调试及题目附加接口
+ 
+@@ -193,7 +193,7 @@
+ |---|---|---|
+ | USART1，AF7 | PA9/PA10，或 PB6/PB7 | 暂不用；PB6/PB7 已接编码器 |
+ | USART2，AF7 | PA2/PA3，或 PD5/PD6 | PD5/PD6当前空闲，不做循迹预留；PA2 已接 STEP |
+-| USART3，AF7 | PB10/PB11，或 PC10/PC11，或 PD8/PD9 | 当前不启用；PB10/PB11用于视觉I2C2，PD8/PD9用于8-GS，不能复用这些脚 |
++| USART3，AF7 | PB10/PB11，或 PC10/PC11，或 PD8/PD9 | 当前不启用；PB10/PB11用于视觉I2C2，不能复用；PD8/PD9现已释放 |
+ | UART4，AF8 | PA0/PA1，或 PC10/PC11 | 暂不用；PA0/PA1 已接编码器，PC10 照片中为独立焊点 |
+ | UART5，AF8 | PC12/PD2 | 暂不用；PD2 已接 TB6612 BIN1，使用时须调整 |
+ | USART6，AF8 | PC6/PC7，或 PG14/PG9 | 调试使用 PG14/PG9；PC6 已接 MS42CG PWM 反馈 |
+@@ -209,7 +209,7 @@
+ | CAN1，AF9 | PB8/9、PD0/1、PA11/12（RX/TX） | 这些候选分别与显示、方向控制或 USB 预留冲突 |
+ | CAN2，AF9 | PB12/13，或 PB5/6（RX/TX） | PB12/13 可预留，但与 SPI2 部分重叠；需 CAN 收发器 |
+ | ADC1/2 外部输入 | PA0～7、PB0～1、PC0～5 | 使用时须排除已分给定时器的 GPIO |
+-| ADC3 外部输入 | PA0～3、PC0～3、PF3～10 | PF3～10当前空闲，不做循迹预留；共 16 个外部候选 |
++| ADC3 外部输入 | PA0～3、PC0～3、PF3～10 | PF3～6用于8-GS GPIO，PF7～10空闲；不能将PF3输入同时设为ADC；共 16 个外部候选 |
+ | DAC | PA4/PA5 | 可预留 |
+ | USB FS | PA11/PA12（DM/DP） | 保留；完整 USB 方案还须核对 VBUS/ID 及板载连接 |
+ | SDIO | PC8～12、PD2（4 位数据、时钟、命令） | PD2 已用于方向控制，当前不安排 SD 卡 |
+--- a/docs/总任务表.md
++++ b/docs/总任务表.md
+@@ -1,6 +1,6 @@
+ # 总任务表：从单模块验证到巡线与 H 题整机
+ 
+-> **PCB 接线基线（2026-10-16，替代此前保留预留的方案）：** 8-GS 使用 PD8=OUT、PD9=AD0、PD10=AD1、PD11=AD2，对应 LQFP144 物理77～80脚，连续同侧，按模块信号顺序引出。PF3～PF10、PD5/PD6及USART2旧循迹预留已删除，上一版PG6/PG7/PG8/PG10接口已撤销。现为33个应用GPIO+2个SWD；其余功能分配不变。当前接线以[八路灰度巡线接线](./八路灰度巡线接线.md)为准。
++> **循迹 PCB 接线基线（2026-10-16，当前有效）：** 8-GS 使用 PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2；P2针序为GND、PF3、PF5、PF6、PF4、5V。PF3为数字输入无上下拉，PF5/PF6/PF4为推挽输出初始000；PD8～PD11释放。旧八路并行输入和USART2预留仍取消，PF7～PF10空闲。现为33个应用GPIO+2个SWD；编码器按页首说明，其他功能保持。当前接线以[八路灰度巡线接线](./八路灰度巡线接线.md)为准。
+ 
+ 
+ 更新：2026-10-16。负责人姓名、完成日期由队内填写。本表提供建议分工，没有代表任何队友接受任务。
+@@ -11,7 +11,7 @@
+ 
+ | ID | 项目 | 当前状态 | 已有成果 / 证据 | 尚未完成 |
+ |---|---|---|---|---|
+-| D01 | 一块 F407 的资源分配 | 配置与构建已验证 | 33 个应用引脚 + 2 个 SWD；8-GS 使用PD8～PD11；旧循迹10脚预留和上一版PG接口已移除，其余功能保持；无重复；独立构建0错误0警告 | 全部实际板载占用、电气与接线逐项核验；未烧录 |
++| D01 | 一块 F407 的资源分配 | 配置与构建已验证 | 33 个应用引脚 + 2 个 SWD；8-GS 使用PF3/PF5/PF6/PF4；旧循迹10脚预留和上一版PG接口已移除，其余功能保持；无重复；独立构建0错误0警告 | 全部实际板载占用、电气与接线逐项核验；未烧录 |
+ | D02 | CubeIDE 工程 | 构建通过 | 2026-10-04 17:19 左轮版本，0 错误、0 警告；`tmp/cubeide/left-motor-build.log` | 新模块集成后分别重编译与实测 |
+ | D03 | 左轮 TB6612 开环驱动 | **实测通过** | 用户确认慢慢升至约 50% PWM，再减至 0，表现符合本次测试要求 | 正反转、负载、速度闭环与长期温升 |
+ | D04 | 左轮编码器读取 | 已实现，未验收 | TIM2 启动；原始计数、增量、累计位置调试变量已实现 | A/B 波形、方向、整圈 CPR、RPM 与计数准确性 |
+@@ -67,7 +67,7 @@
+ 
+ | ID / 优先级 | 任务 | 状态 / 建议负责人 | 依赖 | 交付物与验收 |
+ |---|---|---|---|---|
+-| L01 / P1 | 8-GS 型号、5 V 供电及地址选通接口已核对；确认电平、安装和通道顺序 | 资料/配置完成，实测待做 / B | E01 | 8 路逐通道日志；白底/黑线与光照变化可区分；采用 PD9=AD0、PD10=AD1、PD11=AD2、PD8=OUT；旧PF3～PF10/USART2已移除；核验地址门限、OUT 电压、切换稳定时间与正反面通道方向 |
++| L01 / P1 | 8-GS 型号、5 V 供电及地址选通接口已核对；确认电平、安装和通道顺序 | 资料/配置完成，实测待做 / B | E01 | 8 路逐通道日志；白底/黑线与光照变化可区分；采用 PF5=AD0、PF6=AD1、PF4=AD2、PF3=OUT；旧八路并行输入/USART2已移除；核验地址门限、OUT 电压、切换稳定时间与正反面通道方向 |
+ | L02 / P1 | 计算线位置偏差、无效/丢线/全黑状态，滤波和阈值标定 | 待做 / B | L01 | 将黑线从左扫到右，误差单调变化且符号正确；丢线不能误认为偏差为零 |
+ | L03 / P1 | 实现巡线外环，输出左右目标线速度，双轮速度环执行 | 待做 / B | L02、W07 | 先直线，再弧线，再闭环赛道；低速不脱线后逐步提速；保留分档参数与录像 |
+ | L04 / P1 | A 启停线识别、启动离线屏蔽、圈数状态、减速停车 | 待做 / B+C | L03、U02 | 不因出发时压着启停线而立即停机；返程只认一次有效事件；以规定车体参考点量停车误差 |
+--- a/Workspace_电子系统设计/Followline/README_GPIO_CONFIG.md
++++ b/Workspace_电子系统设计/Followline/README_GPIO_CONFIG.md
+@@ -2,7 +2,7 @@
+ 
+ > **编码器接线修订（2026-10-16，当前有效）：** 左轮 A/B 保持 PA0/PA1（TIM2）；右轮 A/B 改为 PB4/PB5（TIM3）；MS42CG 步进编码器 A/B 保持 PB6/PB7（TIM4）。步进 PWM 反馈 PC6/TIM8、Z 相 PG5、两轮 PWM PE9/PE11及视觉 I2C 不变。PA6/PA7 已释放。已按用户更正撤回右轮与步进编码器互换，采用最初的右轮 PB4/PB5 方案，详见[编码器修订记录](../../runs/2026-10-16_encoder_restore/README.md)。
+ 
+-> **PCB 接线基线（2026-10-16，替代此前保留预留的方案）：** 8-GS 使用 PD8=OUT、PD9=AD0、PD10=AD1、PD11=AD2，对应 LQFP144 物理77～80脚，连续同侧，按模块信号顺序引出。PF3～PF10、PD5/PD6及USART2旧循迹预留已删除，上一版PG6/PG7/PG8/PG10接口已撤销。现为33个应用GPIO+2个SWD；该轮其余功能分配不变；编码器现以页首修订为准。当前接线以[八路灰度巡线接线](../../docs/八路灰度巡线接线.md)为准。
++> **循迹 PCB 接线基线（2026-10-16，当前有效）：** 8-GS 使用 PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2；P2针序为GND、PF3、PF5、PF6、PF4、5V。PF3为数字输入无上下拉，PF5/PF6/PF4为推挽输出初始000；PD8～PD11释放。旧八路并行输入和USART2预留仍取消，PF7～PF10空闲。现为33个应用GPIO+2个SWD；编码器按页首说明，其他功能保持。当前接线以[八路灰度巡线接线](../../docs/八路灰度巡线接线.md)为准。
+ 
+ 
+ 
+@@ -50,8 +50,8 @@
+ | MS42CG Z | PG5 | 上升沿 EXTI5，无内部上下拉 |
+ | 原点 / 下限位预留 | PG3 | 上拉输入，下降沿 EXTI3 |
+ | 上限位预留 | PG4 | 上拉输入，下降沿 EXTI4 |
+-| 8-GS 地址 AD0 / AD1 / AD2 | PD9 / PD10 / PD11 | 推挽输出，无上下拉，低速，初始低 |
+-| 8-GS 数字 OUT | PD8 | 输入，无上下拉；仅配置，不自动扫描 |
++| 8-GS 地址 AD0 / AD1 / AD2 | PF5 / PF6 / PF4 | 推挽输出，无上下拉，低速，初始低 |
++| 8-GS 数字 OUT | PF3 | 输入，无上下拉；仅配置，不自动扫描 |
+ | MaixCAM2 视觉通信 | PB10 SCL / PB11 SDA | I2C2，AF4，开漏，100 kHz，F407 从机地址 `0x12`（7 位）；I2C2 EV/ER 中断接收固定 13 字节帧 |
+ | 调试串口 | PG14 TX / PG9 RX | USART6，115200，8N1，无流控 |
+ | OLED SCL / SDA | PB8 / PB9 | I2C1，100 kHz，7 位地址，外部上拉到 3.3 V |
+@@ -81,7 +81,7 @@
+ 
+ - GPIO 初始化先将 PD0～PD4、PE7/PE8 输出置低。当前应用随后启动 TIM2 左轮编码器与 TIM1_CH1 左轮测试 PWM，未开始视觉 DMA 接收或步进 PWM。
+ - PE8 的低电平不能在缺少 D36A 资料时认定为“禁用”。第一次接线应先核对 EN 极性和输入电平。
+-- 本款 8-GS 使用 PD9/PD10/PD11/PD8；旧PF3～PF10和USART2配置已删除。通道扫描、有效极性、切换稳定时间尚未实现/验收。
++- 本款 8-GS 使用 PF5/PF6/PF4/PF3；旧八路并行输入和USART2配置已删除，PF7～PF10空闲。通道扫描、有效极性、切换稳定时间尚未实现/验收。
+ - OLED 型号与地址需另确认。多块同地址 OLED 不能直接在同一 I2C 总线上独立访问；当前只预留一条总线。
+ - MaixCAM2 6 针侧口 A1/I2C6_SCL 接 F407 PB10/I2C2_SCL，A0/I2C6_SDA 接 PB11/I2C2_SDA；SCL/SDA 不交叉。两板共地，视觉设备单独供电；上拉到 3.3 V，确认板上上拉后再决定是否加电阻。
+ - 电池禁止直接接 PC0。分压应保证满电及瞬态下 ADC 输入不超过 3.3 V，并按实际阻值标定。
+--- a/PROJECT_HUB.md
++++ b/PROJECT_HUB.md
+@@ -2,7 +2,7 @@
+ 
+ > **编码器接线修订（2026-10-16，当前有效）：** 左轮 A/B 保持 PA0/PA1（TIM2）；右轮 A/B 改为 PB4/PB5（TIM3）；MS42CG 步进编码器 A/B 保持 PB6/PB7（TIM4）。步进 PWM 反馈 PC6/TIM8、Z 相 PG5、两轮 PWM PE9/PE11及视觉 I2C 不变。PA6/PA7 已释放。已按用户更正撤回右轮与步进编码器互换，采用最初的右轮 PB4/PB5 方案，详见[编码器修订记录](./runs/2026-10-16_encoder_restore/README.md)。
+ 
+-> **PCB 接线基线（2026-10-16，替代此前保留预留的方案）：** 8-GS 使用 PD8=OUT、PD9=AD0、PD10=AD1、PD11=AD2，对应 LQFP144 物理77～80脚，连续同侧，按模块信号顺序引出。PF3～PF10、PD5/PD6及USART2旧循迹预留已删除，上一版PG6/PG7/PG8/PG10接口已撤销。现为33个应用GPIO+2个SWD；该轮其余功能分配不变；编码器现以页首修订为准。当前接线以[八路灰度巡线接线](./docs/八路灰度巡线接线.md)为准。
++> **循迹 PCB 接线基线（2026-10-16，当前有效）：** 8-GS 使用 PF3=OUT、PF5=AD0、PF6=AD1、PF4=AD2；P2针序为GND、PF3、PF5、PF6、PF4、5V。PF3为数字输入无上下拉，PF5/PF6/PF4为推挽输出初始000；PD8～PD11释放。旧八路并行输入和USART2预留仍取消，PF7～PF10空闲。现为33个应用GPIO+2个SWD；编码器按页首说明，其他功能保持。当前接线以[八路灰度巡线接线](./docs/八路灰度巡线接线.md)为准。
+ 
+ 
+ ## 1. 项目范围与负责人
+@@ -51,11 +51,11 @@
+ | 对象 | 状态 | 当前证据 | 仍需补充 |
+ |---|---|---|---|
+ | H 题任务、评分要求和场地约束 | 已收录 / 已核对 | [竞赛题目 PDF](./aaaaa题目/H题_车载平衡滚球运动控制系统.pdf)，共 4 页；任务表已列出对应指标 | 最终逐项整机验收 |
+-| F407 外设配置与构建 | 10-04 基线构建已验证；10-16 I2C2 固件收帧实测通过 | [Followline.ioc](./Workspace_电子系统设计/Followline/Followline.ioc)；现为33个应用 GPIO（8-GS为PD8～PD11，旧循迹预留已删除），SWD保留；[旧基线构建日志](./tmp/cubeide/left-motor-build.log)及[当前收帧记录](./runs/2026-10-16_i2c_link/after-fix-stlink.jsonl) | 新模块集成后重新构建、烧录并分别验收；本次发送故障修复未改动 F407 源码或重烧固件 |
++| F407 外设配置与构建 | 10-04 基线构建已验证；10-16 I2C2 固件收帧实测通过 | [Followline.ioc](./Workspace_电子系统设计/Followline/Followline.ioc)；现为33个应用 GPIO（8-GS为PF3/PF5/PF6/PF4，旧循迹预留已删除），SWD保留；[旧基线构建日志](./tmp/cubeide/left-motor-build.log)及[当前收帧记录](./runs/2026-10-16_i2c_link/after-fix-stlink.jsonl) | 新模块集成后重新构建、烧录并分别验收；本次发送故障修复未改动 F407 源码或重烧固件 |
+ | 左轮 TB6612 开环测试 | **硬件已验证（用户观察）** | 2026-10-04 用户确认能转且符合 0→约50% PWM→0 的测试要求 | 负载、正反转、速度与温升 |
+ | 左轮编码器 | 已实现，实测待补 | [main.c](./Workspace_电子系统设计/Followline/Core/Src/main.c) 有 TIM2 原始计数、增量、累计位置 | 方向、CPR、回绕、RPM与准确性；不能由转动成功推定计数成功 |
+ | 右轮 / 步进 / 限位 | 已配置，应用待补 | TIM1_CH2、TIM3（右轮编码器）、TIM9、TIM4（步进编码器）、TIM8和GPIO已初始化；MS42CG/D36A已确认选用 | 先步进转动调速，再右轮测试与双轮标定；原厂D36A资料待补 |
+-| 循迹 / 双轮闭环 / 直走 | 8-GS GPIO已配置；扫描/闭环待实现，实测待补 | [8-GS接线](./docs/八路灰度巡线接线.md)：PD9/10/11地址、PD8输入；旧PF3～10及USART2预留已删除 | 电平/地址选通实测、模块读数、两侧速度闭环、直走、循线与A点停车 |
++| 循迹 / 双轮闭环 / 直走 | 8-GS GPIO已配置；扫描/闭环待实现，实测待补 | [8-GS接线](./docs/八路灰度巡线接线.md)：PF5/PF6/PF4地址、PF3数字输入；旧八路并行输入及USART2预留已删除 | 电平/地址选通实测、模块读数、两侧速度闭环、直走、循线与A点停车 |
+ | 视觉 I2C / 电脑读取 | 当前 I2C7/A8/A9 已实现、待换线实测；旧 I2C6/A1/A0 硬件已验证 | 官方映射已核对；[main.py](./MaixVision/main.py)与诊断脚本已改总线7；[旧ST-Link记录](./runs/2026-10-16_i2c_link/after-fix-stlink.jsonl)仍保留 | 断电后 A8→PB10、A9→PB11、GND共地，运行全部文件确认收帧增长；再做异常恢复验收 |
+ | 小球位置显示 / 图传 | **位置显示已验证（用户观察）**；完整图传验收待补 | 2026-10-16 用户放入并移动钢珠后确认“现在有小球位置显示，的确没问题”；[实测记录](./runs/2026-10-16_i2c_link/README.md) | 尺标对照、正负方向和延迟标定；有球移动数值日志；整次录像与回放 |
+ | 球位置控制 | 待实现 / 待验收 | 当前视觉程序发送数据，F407 接收并更新变量，尚未接入滚球执行器控制 | 机构与执行器验收、物理标定、受限控制、静态/动态滚球 |
+@@ -89,7 +89,9 @@
+ - 图片明确显示的两笔订单日期记录为 2026-09-15；用户补充 R002-R007 均为轮趣科技、2026-09-15，表格已同步更新。订单列表截图本身未显示这些明细的购买日期，因此该补充属于用户提供的项目资料。
+ - 图片显示的订单金额按“数量 × 截图单价”计算。鹿小班开发板订单小计 117.98 元，zave 及其他器材订单小计 134.47 元；订单列表截图中可见明细小计 165.90 元。订单列表截图未提供完整订单边界，因此该小计仅用于当前明细核对。
+ 
+-### 八路灰度模块 PCB 接口修订（2026-10-16）
++### 八路灰度模块 PCB 接口修订（2026-10-16，历史PD方案）
++
++> 以下PD8～PD11方案已被后续PF3/PF5/PF6/PF4方案替代；历史构建记录保留。
+ 
+ - 当前接口改为相邻的 PD8～PD11（LQFP144物理77～80脚）：OUT、AD0、AD1、AD2。按模块线序做一个六针接口：GND、OUT、AD0、AD1、AD2、5V。
+ - 按用户要求删除 PF3～PF10 并行输入及 PD5/PD6 USART2 预留，撤销此前PG接口，其余功能不变，现为33个应用GPIO+2个SWD。
+@@ -101,6 +103,11 @@
+ - 右轮 A/B 改为 PB4/PB5、TIM3；步进 A/B 恢复 PB6/PB7、TIM4；左轮 PA0/PA1、TIM2 保持。PB4 使用 AF2，工程继续保留 PA13/PA14 的 SWD。
+ - `.ioc`、引脚宏、TIM3/TIM4 的 GPIO 初始化和反初始化、接线表和任务表同步修订；PC6 的 PWM 反馈和 PG5 的 Z 相保持。
+ - **构建已验证：** 33个源文件完整编译链接通过，0错误0警告；构建与校验见[编码器修订记录](./runs/2026-10-16_encoder_restore/README.md)。未修改 PCB 工程或烧录；新针脚、方向及计数待实物验收。
++
++### 循迹接口迁至PF组（2026-10-16，当前有效）
++
++- 按用户固定布局要求：PD8→PF3（OUT）、PD9→PF5（AD0）、PD10→PF6（AD1）、PD11→PF4（AD2）。PF3保持数字输入无上下拉，不启用ADC；地址线输出初始000。GPIOF时钟、引脚宏、初始化及`.ioc`同步；其余引脚与编码器配置保持。
++- **构建已验证：** 33个源文件完整编译链接通过，0错误0警告；工程验证见[PF接口修订记录](./runs/2026-10-16_track_pf3456/README.md)。未修改PCB工程、未烧录，电平与模块读数待实测。
+ 
+ ## 6. 验证与交接记录
+ 
+@@ -139,10 +146,11 @@
+ | 2026-10-16 | 视觉传输从 UART 改为 MaixCAM2 I2C6 主机 ↔ F407 I2C2 从机；补齐帧接收/校验、引脚和接线文档 | 初次修订仅完成代码；随后实测结果见下一条 |
+ | 2026-10-16 | 修复相机初始化覆盖早期 I2C6 配置；增加写入返回值检查、状态显示、恢复与 ST-Link 读取工具，同步总配置/任务表/接线说明 | 无球数据链路有机器日志，接收计数持续增长且坏帧/接收错误为0；小球位置显示由用户现场确认；精度及电机控制闭环未验收 |
+ | 2026-10-16 | 按8-GS多路选通接口新增PG6/PG7/PG8/PG10；保留原39个应用脚，同步工程配置与接线表 | 软件核验见本轮记录；未烧录，电平、通道读数与巡线未验收 |
+-| 2026-10-16 | 用户要求优先PCB布线并移除旧预留，8-GS改PD8～PD11；移除PF3～PF10和USART2配置 | 以PCB修订记录为当前结果；上一条PG方案被替代；未烧录 |
++| 2026-10-16 | 用户要求优先PCB布线并移除旧预留，8-GS改PD8～PD11；移除PF3～PF10和USART2配置 | 历史PD方案，现被PF接口替代；上一条PG方案被替代；未烧录 |
+ | 2026-10-16 | 按用户要求将相机端改为排针 I2C7：A8=SCL、A9=SDA；同步正式代码、诊断脚本及当前接线文档，保留媒体初始化后引脚重设 | 官方源码确认映射；新接法尚未实测，旧 I2C6 验收日志保留历史标注；F407端和ST-Link接法未改 |
+ | 2026-10-16 | 曾交换右轮与步进编码器分配，现已按用户更正撤回 | 历史备份见encoder_swap；当前有效方案见下一条 |
+ | 2026-10-16 | 采用最初换脚建议：右轮PB4/PB5→TIM3，步进恢复PB6/PB7→TIM4；左轮保持，PA6/PA7释放 | 配置与源码同步；验证见当前编码器修订记录；未修改PCB工程、未烧录，实物待验收 |
++| 2026-10-16 | 8-GS按布局迁移：OUT=PF3、AD0=PF5、AD1=PF6、AD2=PF4，释放PD8～PD11；编码器配置保持 | 配置与源码同步，验证见PF接口修订记录；未修改PCB工程、未烧录，实测待补 |
+ 
+ ## 10. 维护规则
+ 

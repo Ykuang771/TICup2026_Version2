@@ -1,0 +1,26 @@
+{
+  "scope": "Exhaustive two-bit changes to one valid 13-byte frame. Actual camera builder, Python translation of current C validation; not executed firmware.",
+  "total_cases": 5356,
+  "undetected_cases": 352,
+  "example": {
+    "bit_positions": [
+      24,
+      32
+    ],
+    "original": [
+      1,
+      500,
+      -500,
+      80,
+      123456
+    ],
+    "received": [
+      1,
+      245,
+      -500,
+      80,
+      123456
+    ],
+    "corrupted_hex": "aa 55 01 f5 00 0c fe 50 40 e2 01 00 0a"
+  }
+}

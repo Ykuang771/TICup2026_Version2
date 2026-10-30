@@ -1,0 +1,146 @@
+[
+  {
+    "id": "4667ada010f25beb",
+    "net": "PE6",
+    "x_mm": 92.71,
+    "y_from_board_top_mm": 51.308
+  },
+  {
+    "id": "c06f3573771654b3",
+    "net": "PE4",
+    "x_mm": 92.71,
+    "y_from_board_top_mm": 53.848
+  },
+  {
+    "id": "dc31fad8e40ff071",
+    "net": "PE2",
+    "x_mm": 92.71,
+    "y_from_board_top_mm": 56.388
+  },
+  {
+    "id": "bccbfe9fbbf9f769",
+    "net": "GND",
+    "x_mm": 92.71,
+    "y_from_board_top_mm": 58.928
+  },
+  {
+    "id": "432f77bc3111b698",
+    "net": "PF1",
+    "x_mm": 92.583,
+    "y_from_board_top_mm": 35.687
+  },
+  {
+    "id": "5e31dcbce256f142",
+    "net": "PF0",
+    "x_mm": 92.583,
+    "y_from_board_top_mm": 38.227
+  },
+  {
+    "id": "cff4528be7690e07",
+    "net": "GND",
+    "x_mm": 92.583,
+    "y_from_board_top_mm": 40.767
+  },
+  {
+    "id": "a1313c94f3e7b433",
+    "net": "PD6",
+    "x_mm": 85.979,
+    "y_from_board_top_mm": 51.308
+  },
+  {
+    "id": "204ff2e0c76bd02f",
+    "net": "PD5",
+    "x_mm": 85.979,
+    "y_from_board_top_mm": 53.848
+  },
+  {
+    "id": "3317e81ecf8af731",
+    "net": "GND",
+    "x_mm": 85.979,
+    "y_from_board_top_mm": 56.388
+  },
+  {
+    "id": "88bc9fbd0ead483b",
+    "net": "PA2",
+    "x_mm": 31.993,
+    "y_from_board_top_mm": 7.366
+  },
+  {
+    "id": "a984cdfa9f37ed5f",
+    "net": "PA3",
+    "x_mm": 34.533,
+    "y_from_board_top_mm": 7.366
+  },
+  {
+    "id": "1d0624492d8e52ba",
+    "net": "PF7",
+    "x_mm": 16.637,
+    "y_from_board_top_mm": 4.318
+  },
+  {
+    "id": "67851045493bf016",
+    "net": "PF9",
+    "x_mm": 19.177,
+    "y_from_board_top_mm": 4.318
+  },
+  {
+    "id": "b2dd414704899046",
+    "net": "PC0",
+    "x_mm": 21.717,
+    "y_from_board_top_mm": 4.318
+  },
+  {
+    "id": "3c4f40f1961f26d0",
+    "net": "PF8",
+    "x_mm": 16.637,
+    "y_from_board_top_mm": 6.858
+  },
+  {
+    "id": "7116dd9b0a2ae010",
+    "net": "PF10",
+    "x_mm": 19.177,
+    "y_from_board_top_mm": 6.858
+  },
+  {
+    "id": "7608c72a9443991b",
+    "net": "PC1",
+    "x_mm": 21.717,
+    "y_from_board_top_mm": 6.858
+  },
+  {
+    "id": "a0d5608b08329a6b",
+    "net": "PC2",
+    "x_mm": 24.257,
+    "y_from_board_top_mm": 4.318
+  },
+  {
+    "id": "c1edaa7b5eec046c",
+    "net": "PC3",
+    "x_mm": 24.257,
+    "y_from_board_top_mm": 6.858
+  },
+  {
+    "id": "8a07bc01b0f14343",
+    "net": "+3.3V",
+    "x_mm": 88.519,
+    "y_from_board_top_mm": 37.465
+  },
+  {
+    "id": "61276607e7639e9b",
+    "net": "+5V",
+    "x_mm": 88.519,
+    "y_from_board_top_mm": 42.545
+  },
+  {
+    "id": "bcfbe0020ea96fb2",
+    "net": "+5V",
+    "x_mm": 88.519,
+    "y_from_board_top_mm": 45.085
+  },
+  {
+    "id": "4c8b00294c5be5a7",
+    "net": "+3.3V",
+    "x_mm": 88.519,
+    "y_from_board_top_mm": 40.005
+  }
+]

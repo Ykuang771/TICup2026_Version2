@@ -1,0 +1,39 @@
+{
+  "scope": "Cached poured areas: arc tessellation <=5 degrees, even-odd holes, thermal spoke contact and through-hole pad joining. Not a regenerated pour or manufacturer DRC.",
+  "ground_pad_count": 28,
+  "regions": 4,
+  "thermal_segments": 209,
+  "groups": [
+    [
+      "H2.1",
+      "H2.2",
+      "U1.57",
+      "U1.2",
+      "U1.58",
+      "U1.1",
+      "U3.1",
+      "U4.14",
+      "U4.9",
+      "U4.8",
+      "U5.3",
+      "U5.4",
+      "U5.5",
+      "U5.6",
+      "U6.3",
+      "U6.4",
+      "U6.5",
+      "U6.6",
+      "U8.2",
+      "P1.6",
+      "U2.2",
+      "U7.2",
+      "P4.2",
+      "P5.2",
+      "P2.1",
+      "EXT:GND",
+      "EXT:GND",
+      "EXT:GND"
+    ]
+  ],
+  "connected": true
+}

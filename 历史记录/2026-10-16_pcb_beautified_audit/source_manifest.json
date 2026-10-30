@@ -1,0 +1,36 @@
+{
+  "date": "2026-10-16",
+  "native_DRC": "最新版最后修改、重新铺铜后DRC通过，用户本次明确确认",
+  "motor": "MG513X Hall, 12V 0.36A rated, 3.2A stall, user supplied specification image and model confirmation",
+  "OLED": "GND,VCC,SCL,SDA; user confirmed",
+  "sources": [
+    {
+      "path": "C:\\Users\\27002\\Desktop\\电子系统设计\\PCB\\美化后.epro2",
+      "sha256": "0d32b9284b7016874d72eb9a6de50a2155831e434922430518a828744398871e"
+    },
+    {
+      "path": "C:\\Users\\27002\\Desktop\\电子系统设计\\aaaaa题目\\H题_车载平衡滚球运动控制系统.pdf",
+      "sha256": "93e2c83dea40d158cb38710b067447de99b2502b18c3aaaa9e284390f0b622a8"
+    },
+    {
+      "path": "C:\\Users\\27002\\Desktop\\电子系统设计\\Workspace_电子系统设计\\Followline\\Followline.ioc",
+      "sha256": "925942245e5d61d2fb915ea5c1bb0fb71008932b6370c591e1a04f7eae038837"
+    },
+    {
+      "path": "C:\\Users\\27002\\Desktop\\电子系统设计\\Workspace_电子系统设计\\Followline\\Core\\Src\\main.c",
+      "sha256": "99505c718d368bc607cdb882d05b48c032385e80a223bf4bf65c33adf4543829"
+    },
+    {
+      "path": "C:\\Users\\27002\\Desktop\\电子系统设计\\Workspace_电子系统设计\\Followline\\Core\\Src\\tim.c",
+      "sha256": "3f5466a3f391302287ae968f72ef6211fdbdbc02a9a8fb294320fb92907309f9"
+    },
+    {
+      "path": "C:\\Users\\27002\\Desktop\\电子系统设计\\Workspace_电子系统设计\\Followline\\Core\\Src\\i2c.c",
+      "sha256": "0b99f0306cb79aa048632ede5867f3d526fed10493e8a1a5ab73092094bc4708"
+    },
+    {
+      "path": "C:\\Users\\27002\\Desktop\\电子系统设计\\MaixVision\\main.py",
+      "sha256": "7c2b327605213b7b4704f252fb6ba4c15b8e6f1096a527703cad4f34569267b4"
+    }
+  ]
+}
