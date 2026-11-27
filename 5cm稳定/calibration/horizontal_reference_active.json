@@ -1,0 +1,207 @@
+{
+  "reference_id": "rod_horizontal",
+  "captured_at_utc": "2026-11-20T01:47:52.264313+00:00",
+  "user_confirmed_new_horizontal": true,
+  "historic_absolute_reference": "calibration/horizontal_absolute_reference.json",
+  "zero_phase_q16": 17991533,
+  "mcu_uid_words": [
+    5832759,
+    1465077775,
+    540620355
+  ],
+  "words": [
+    1213878833,
+    1,
+    17991533,
+    5832759,
+    1465077775,
+    540620355,
+    463,
+    987152990
+  ],
+  "samples": [
+    {
+      "phase_q16": 18019723,
+      "frames": 269641,
+      "uptime_ms": 277198,
+      "angle_deg": 19.963008880615234
+    },
+    {
+      "phase_q16": 17989218,
+      "frames": 269824,
+      "uptime_ms": 277388,
+      "angle_deg": 19.918991088867188
+    },
+    {
+      "phase_q16": 18017405,
+      "frames": 270021,
+      "uptime_ms": 277588,
+      "angle_deg": 19.912782669067383
+    },
+    {
+      "phase_q16": 17991533,
+      "frames": 270211,
+      "uptime_ms": 277784,
+      "angle_deg": 19.931415557861328
+    },
+    {
+      "phase_q16": 17991533,
+      "frames": 270396,
+      "uptime_ms": 277976,
+      "angle_deg": 19.925201416015625
+    },
+    {
+      "phase_q16": 17989218,
+      "frames": 270587,
+      "uptime_ms": 278170,
+      "angle_deg": 19.922096252441406
+    },
+    {
+      "phase_q16": 18015087,
+      "frames": 270774,
+      "uptime_ms": 278362,
+      "angle_deg": 19.9567928314209
+    },
+    {
+      "phase_q16": 17991533,
+      "frames": 270956,
+      "uptime_ms": 278552,
+      "angle_deg": 19.912782669067383
+    },
+    {
+      "phase_q16": 18007755,
+      "frames": 271157,
+      "uptime_ms": 278758,
+      "angle_deg": 19.946962356567383
+    },
+    {
+      "phase_q16": 18019723,
+      "frames": 271353,
+      "uptime_ms": 278958,
+      "angle_deg": 19.925201416015625
+    },
+    {
+      "phase_q16": 17989218,
+      "frames": 271542,
+      "uptime_ms": 279152,
+      "angle_deg": 19.918991088867188
+    },
+    {
+      "phase_q16": 18012770,
+      "frames": 271737,
+      "uptime_ms": 279352,
+      "angle_deg": 19.963008880615234
+    },
+    {
+      "phase_q16": 17991533,
+      "frames": 271933,
+      "uptime_ms": 279554,
+      "angle_deg": 19.950576782226562
+    },
+    {
+      "phase_q16": 18003117,
+      "frames": 272120,
+      "uptime_ms": 279746,
+      "angle_deg": 19.93452262878418
+    },
+    {
+      "phase_q16": 17989218,
+      "frames": 272311,
+      "uptime_ms": 279944,
+      "angle_deg": 19.953683853149414
+    },
+    {
+      "phase_q16": 17984589,
+      "frames": 272495,
+      "uptime_ms": 280134,
+      "angle_deg": 19.944364547729492
+    }
+  ],
+  "old_reference_angle_deg": 19.932969093322754,
+  "firmware_version": 2026111904,
+  "image_sha256": "f704a12fe83b7db0e5309c6ba8a538f14227c7542578ca1a858e5d632fe9957d",
+  "symbol_addresses": {
+    "horizontal_reference_record": "0x80083b0",
+    "absolute_reference_configured": "0x20000000",
+    "stepper_firmware_version": "0x20000004",
+    "stepper_target_hz": "0x20000008",
+    "axis_speed_hz": "0x2000000c",
+    "axis_encoder_sign": "0x20000010",
+    "axis_calibration_degrees": "0x20000014",
+    "absolute_record_valid": "0x20000044",
+    "absolute_signal_valid": "0x20000048",
+    "absolute_status": "0x2000004c",
+    "absolute_pwm_period_ticks": "0x20000050",
+    "absolute_pwm_high_ticks": "0x20000054",
+    "absolute_frame_count": "0x20000058",
+    "absolute_phase_q16": "0x2000005c",
+    "absolute_relative_q16": "0x20000060",
+    "absolute_relative_counts": "0x20000064",
+    "absolute_relative_deg": "0x20000068",
+    "absolute_sensor_deg": "0x2000006c",
+    "stepper_uptime_ms": "0x20000124",
+    "stepper_run_request": "0x20000128",
+    "stepper_direction": "0x2000012c",
+    "stepper_state": "0x20000130",
+    "stepper_error": "0x20000134",
+    "stepper_actual_hz": "0x20000138",
+    "stepper_driver_enabled": "0x2000013c",
+    "stepper_encoder_count": "0x20000140",
+    "stepper_encoder_delta": "0x20000144",
+    "stepper_encoder_position": "0x20000148",
+    "axis_command": "0x20000170",
+    "axis_target_deg": "0x20000174",
+    "axis_encoder_cpr": "0x20000178",
+    "axis_positive_dir": "0x2000017c",
+    "axis_state": "0x20000180",
+    "axis_result": "0x20000184",
+    "axis_zero_valid": "0x20000188",
+    "axis_scale_valid": "0x2000018c",
+    "axis_feedback_source": "0x20000190",
+    "axis_feedback_cpr": "0x20000194",
+    "axis_zero_count": "0x20000198",
+    "axis_relative_count": "0x200001a0",
+    "axis_calibration_counts": "0x200001a8",
+    "axis_angle_deg": "0x200001b0"
+  },
+  "flash_verified": true,
+  "reset_verified": true,
+  "post_reset_samples": [
+    {
+      "phase_q16": 18003117,
+      "frames": 416,
+      "uptime_ms": 432,
+      "angle_deg": 0.009319335222244263
+    },
+    {
+      "phase_q16": 18003117,
+      "frames": 599,
+      "uptime_ms": 620,
+      "angle_deg": 0.0217553973197937
+    },
+    {
+      "phase_q16": 17998482,
+      "frames": 786,
+      "uptime_ms": 812,
+      "angle_deg": 0.009319335222244263
+    },
+    {
+      "phase_q16": 18015087,
+      "frames": 975,
+      "uptime_ms": 1004,
+      "angle_deg": -0.006209313869476318
+    },
+    {
+      "phase_q16": 18010454,
+      "frames": 1158,
+      "uptime_ms": 1192,
+      "angle_deg": 0.04402577877044678
+    },
+    {
+      "phase_q16": 17998482,
+      "frames": 1341,
+      "uptime_ms": 1382,
+      "angle_deg": 0.0
+    }
+  ]
+}

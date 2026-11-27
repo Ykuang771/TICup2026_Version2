@@ -1,0 +1,10 @@
+{
+  "software_version": 2026112011,
+  "board_version": 2026112010,
+  "board_flashed": false,
+  "new_firmware_calibration_ready": false,
+  "permanent_reference_unchanged": true,
+  "next_action": "Await user: camera I2C program running, pipe held at measured 0.0 degrees, ball at physical 0cm; capture motor and camera readings only.",
+  "candidate_zip": "C:\\Users\\LHY\\Desktop\\电子系统设计\\导出\\小球闭环控制_2026112011.zip",
+  "zip_sha256": "0eeb2934fc292ea007fc65c64502581cb76b80d3988aa6734e586f4336498d90"
+}
