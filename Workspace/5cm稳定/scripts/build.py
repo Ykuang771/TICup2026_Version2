@@ -1,23 +1,31 @@
 from pathlib import Path
 import subprocess, os, json, struct, hashlib, shutil
 
-root=Path(__file__).resolve().parents[2]; run=Path(__file__).parent
-project=root/'Workspace_电子系统设计/Followline'
-out=root/'导出/小球闭环控制_2026112011';out.mkdir(exist_ok=True)
-plugins=Path('C:/ST/STM32CubeIDE_1.19.0/STM32CubeIDE/plugins')
+run = Path(__file__).resolve().parent
+root = run.parent
+project = root / 'Followline'
+debug = project / 'Debug'
+if not (debug / 'makefile').is_file():
+    raise SystemExit('Build the Followline Debug configuration in STM32CubeIDE first.')
+
+out = debug / 'export'
+plugins = Path(os.environ.get(
+    'STM32CUBEIDE_PLUGINS', 'C:/ST/STM32CubeIDE_1.19.0/STM32CubeIDE/plugins'
+))
 gcc=next(plugins.glob('*gnu-tools*/tools/bin'))
 make=next(plugins.glob('*make.win32*/tools/bin/make.exe'))
 env=dict(os.environ,PATH=str(gcc)+';'+str(make.parent)+';'+os.environ['PATH'])
-r=subprocess.run([str(make),'-j4','all'],cwd=project/'Debug',env=env,capture_output=True)
-(run/'build.log').write_bytes(r.stdout+r.stderr)
+r=subprocess.run([str(make),'-j4','all'],cwd=debug,env=env,capture_output=True)
+(debug/'build.log').write_bytes(r.stdout+r.stderr)
 assert r.returncode==0,(r.stdout+r.stderr).decode(errors='replace')[-6000:]
 assert b'warning:' not in r.stdout+r.stderr,(r.stdout+r.stderr).decode(errors='replace')[-6000:]
-elf=project/'Debug/Followline.elf'
+elf = debug / 'Followline.elf'
+out.mkdir(exist_ok=True)
 for fmt,ext in [('binary','bin'),('ihex','hex')]:
     subprocess.run([str(gcc/'arm-none-eabi-objcopy.exe'),'-O',fmt,str(elf),str(out/('Followline.'+ext))],check=True)
 shutil.copy2(elf,out/'Followline.elf')
 symbols=subprocess.check_output([str(gcc/'arm-none-eabi-nm.exe'),'-n',str(elf)],text=True)
-(run/'symbols.txt').write_text(symbols)
+(debug/'symbols.txt').write_text(symbols)
 a={x[2]:int(x[0],16) for line in symbols.splitlines() if len(x:=line.split())==3}
 ref=json.loads((root/'calibration/horizontal_reference_active.json').read_text(encoding='utf8'))
 cal=struct.pack('<8I',*ref['words']);image=(out/'Followline.bin').read_bytes()

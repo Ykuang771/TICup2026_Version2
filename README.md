@@ -10,7 +10,8 @@
 
 | 目录 | 内容 |
 | --- | --- |
-| [Followline_CubeIDE_PCB](Workspace/Followline_CubeIDE_PCB（失效）/) | 标记为失效的 STM32CubeIDE 固件工程与循线说明 |
+| [Workspace](Workspace/README.md) | STM32 主工程与导入入口 |
+| [历史循线工程](历史记录/Followline_CubeIDE_PCB（失效）/) | 已停用的 CubeIDE 工程与旧版循线说明 |
 | [MaixVision](MaixVision/) | 相机程序、模型与通信说明 |
 | [PCB](PCB/) | 现存无美化版立创 EDA 工程 |
 | [docs](docs/) | 配置、接线、任务与电源资料 |
@@ -21,7 +22,7 @@
 
 ## 快速开始
 
-- 固件：该目录现标记为失效，请先确认工程状态；如需检查，可使用 STM32CubeIDE 导入 [Followline_CubeIDE_PCB](Workspace/Followline_CubeIDE_PCB（失效）/)，详见 [CubeIDE 使用说明](Workspace/Followline_CubeIDE_PCB（失效）/CubeIDE使用说明.md)。Debug 目录不随仓库上传，需本机重新构建。当前固件初始化后约 3 秒自动巡线，首次上电请先架空车轮并确保能切断动力。
+- 固件使用 [5cm 稳定](Workspace/5cm稳定/README.md)。在 STM32CubeIDE 导入 [Followline](Workspace/5cm稳定/Followline/)，现有镜像与标定位于同级目录。
 - 视觉：在 MaixVision 打开 [MaixVision](MaixVision/) 并运行全部文件，模型已包含在目录中；接线与协议见 [视觉说明](MaixVision/README.md)。
 - PCB：使用支持 epro2 的立创 EDA 打开 [无美化.epro2](PCB/无美化.epro2)。美化版设计工程未在此次整理范围内找到，切勿把旧板当作已验证的最终板。
 

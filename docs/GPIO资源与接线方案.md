@@ -12,7 +12,7 @@
 
 本次在工作区仅找到[无美化.epro2](../PCB/无美化.epro2)，未找到美化版原压缩包。重新提取旧板并比对：共有器件的针脚网络、全部 24 个独立焊盘一致；美化版用 U9 替换 H3，电源差异见第 6 节。记录见[本轮核对记录](../历史记录/2026-10-23_pin_allocation/README.md)。
 
-固件依据：[Followline.ioc](../Workspace/Followline_CubeIDE_PCB（失效）/Followline.ioc)、[main.h](../Workspace/Followline_CubeIDE_PCB（失效）/Core/Inc/main.h)、[gpio.c](../Workspace/Followline_CubeIDE_PCB（失效）/Core/Src/gpio.c)、[tim.c](../Workspace/Followline_CubeIDE_PCB（失效）/Core/Src/tim.c)、[i2c.c](../Workspace/Followline_CubeIDE_PCB（失效）/Core/Src/i2c.c)、[usart.c](../Workspace/Followline_CubeIDE_PCB（失效）/Core/Src/usart.c)、[main.c](../Workspace/Followline_CubeIDE_PCB（失效）/Core/Src/main.c)。本次 .ioc 与上次检查记录哈希一致。
+固件依据：[Followline.ioc](../历史记录/Followline_CubeIDE_PCB（失效）/Followline.ioc)、[main.h](../历史记录/Followline_CubeIDE_PCB（失效）/Core/Inc/main.h)、[gpio.c](../历史记录/Followline_CubeIDE_PCB（失效）/Core/Src/gpio.c)、[tim.c](../历史记录/Followline_CubeIDE_PCB（失效）/Core/Src/tim.c)、[i2c.c](../历史记录/Followline_CubeIDE_PCB（失效）/Core/Src/i2c.c)、[usart.c](../历史记录/Followline_CubeIDE_PCB（失效）/Core/Src/usart.c)、[main.c](../历史记录/Followline_CubeIDE_PCB（失效）/Core/Src/main.c)。本次 .ioc 与上次检查记录哈希一致。
 
 **U1 针号是 EDA 中核心板接口的自定义编号，不是 STM32 裸芯片 LQFP144 脚号。** P1/P2/P4/P5/U3 等使用真实 EDA 位号和针号。独立扩展焊盘没有统一连接器位号，本文按 STEP 组、视觉组、UART 组等位置定位，不虚构 J 编号或连接器 1 脚。装配按焊盘编号、网络和插接视角确认，不能按线色猜针序。
 

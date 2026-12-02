@@ -4,14 +4,18 @@
 
 ## 目录结构
 
-- `Followline/`：STM32CubeIDE 完整工程源码（与实际 IDE 工程 `C:/Users/LHY/STM32CubeIDE/workspace_1.19.0/Followline` 同步一致，不含 `Debug/` 中间构建目录）
+- `Followline/` 包含 STM32CubeIDE 工程源码。通过 Existing Projects into Workspace 导入此目录；如 IDE 已打开同名工程，请使用独立的 IDE workspace。
   - `Core/Inc/ball_beam.h`、`Core/Src/ball_beam.c`：球杆位置 P → 速度 PI → 抗卡球防过冲积分 → 电机角度伺服闭环控制
   - `Core/Inc/stepper.h`、`Core/Src/stepper.c`：步进电机（TIM9_CH2=PE6, DIR=PE4, EN=PE2）与编码器（TIM4=PB6/PB7）驱动
   - `Core/Inc/horizontal_calibration.h`：永久水平参考标定（`17991533`，Q16）
-  - `Core/Src/vision_i2c.c`：I2C2 从机接收 MaixCAM2 13 字节 `AA 55` 视觉帧（PF1=SCL, PF0=SDA, 地址 `0x12`）
-- `firmware/`：当前板内已烧录并验证的 `2026112711` 固件镜像（`Followline.bin`、`Followline.elf`、`Followline.hex`、`firmware.json`）
+  - `Core/Src/i2c.c`：I2C2 从机接收 MaixCAM2 13 字节 `AA 55` 视觉帧（PF1=SCL, PF0=SDA, 地址 `0x12`）
+- `firmware/`：随原提交归档的 `2026112711` 固件镜像（`Followline.bin`、`Followline.elf`、`Followline.hex`、`firmware.json`）
 - `calibration/horizontal_reference_active.json`：永久水平绝对参考记录
 - `scripts/`：构建、同步与测量脚本（`build.py`、`sync_actual.py`、`measure.py`）
+
+先在 CubeIDE 构建 Debug 配置，再运行 `python scripts/build.py` 可重新导出至 `Followline/Debug/export/`。脚本默认使用 CubeIDE 1.19.0 的工具链，可通过 `STM32CUBEIDE_PLUGINS` 指定插件目录。
+
+原验收记录来自发布工程的实板测试。随包 `firmware.json` 的 `installed` 为 `false`，请以实板版本确认实际烧录状态。原同步和测量脚本依赖原机器的工程或仓库之外的工具，作为历史记录保留。
 
 ## 已验证关键参数（固件 2026112711）
 
