@@ -73,7 +73,7 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-volatile uint32_t stepper_firmware_version = 2026120416U;
+volatile uint32_t stepper_firmware_version = 2026120418U;
 volatile uint32_t stepper_uptime_ms;
 const BallBeamCalibration ball_calibration = {
   BALL_CALIBRATION_VERIFIED, BALL_MOTOR_TO_BALL_SIGN,
@@ -266,7 +266,7 @@ int main(void)
 #if APP_LINE_FOLLOW
   LineFollow_Init();
   /* Stepper_Init runs after LineFollow_Init so it reclaims STEP_PULSE (PE6/TIM9_CH2). */
-  stepper_firmware_version = 2026120416U;
+  stepper_firmware_version = 2026120418U;
   if (Stepper_Init() != HAL_OK) Error_Handler();
   if (AbsoluteReference_HardwareInit() != 0U) Error_Handler();
   StepperPosition_Init();

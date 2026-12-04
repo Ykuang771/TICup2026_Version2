@@ -15,9 +15,9 @@ extern volatile uint32_t stepper_firmware_version;
 #define BALL_TARGET_LIMIT_CM    10.5f
 #define BALL_MEAS_CLAMP_CM      14.0f
 #define BALL_LOCK_FRESH_MS      500U
-#define BALL_LOSS_GRACE_MS      130U
-#define BALL_CENTER_COAST_MS    150U
-#define BALL_CENTER_UPGRADE_MS  300U
+#define BALL_LOSS_GRACE_MS      180U
+#define BALL_CENTER_COAST_MS    200U
+#define BALL_CENTER_UPGRADE_MS  600U
 #define BALL_FINISH_RELEASE_MS  800U
 #define BALL_K_CM_S2_RAD        950.0f /* Calibrated from live acceleration traces. */
 #define GRAVITY_CM_S2           980.0f
@@ -35,15 +35,16 @@ volatile float ball_level_offset_deg = BALL_LEVEL_MOTOR_OFFSET_DEG;
 volatile uint32_t ball_vision_lost, ball_lost_ms, ball_vision_lost_events;
 volatile float ball_last_valid_cm, ball_max_abs_err_cm;
 
-/* Crisp 200 Hz PD gains verified in BallHold_ManualAccelTest (2026120410). */
+/* Smooth 200 Hz PD + wide vertical-belt travel (+/-8.5 deg normal, +/-11 deg rescue)
+ * and strong steady-state bias integral so the ball always returns to locked target. */
 volatile float ball_kp = 2.6f;
-volatile float ball_kv = 6.2f;
-volatile float ball_vel_limit_cm_s = 16.0f;
-volatile float ball_ki_dist = 4.0f;
-volatile float ball_ki_limit_cm_s2 = 12.0f;
+volatile float ball_kv = 5.2f;
+volatile float ball_vel_limit_cm_s = 24.0f;
+volatile float ball_ki_dist = 7.5f;
+volatile float ball_ki_limit_cm_s2 = 110.0f;
 volatile float ball_beam_limit_deg = 8.5f;
-volatile float ball_beam_slew_deg_s = 110.0f;
-volatile float ball_motor_servo_gain = 48.0f;
+volatile float ball_beam_slew_deg_s = 75.0f;
+volatile float ball_motor_servo_gain = 46.0f;
 
 /* Tunable launch & longitudinal acceleration feedforward parameters.
  * Positive camera cm is toward rear/right (+13 cm on launch).
@@ -51,24 +52,23 @@ volatile float ball_motor_servo_gain = 48.0f;
  * uses negative tilt (ball_launch_sign = -1.0f) to lift the rear end. */
 volatile uint32_t ball_launch_comp_enable = 1U;
 volatile float ball_launch_sign = -1.0f;
-volatile float ball_launch_kick_deg = 1.2f;
+volatile float ball_launch_kick_deg = 2.2f;
 volatile uint32_t ball_launch_ramp_ms = 80U;
-volatile uint32_t ball_launch_hold_ms = 700U;
-volatile uint32_t ball_launch_decay_ms = 500U;
-volatile float ball_accel_ff_gain = 1.05f;
-volatile float ball_brake_ff_gain = 0.95f;
+volatile uint32_t ball_launch_hold_ms = 900U;
+volatile uint32_t ball_launch_decay_ms = 600U;
+volatile float ball_accel_ff_gain = 1.45f;
+volatile float ball_brake_ff_gain = 1.35f;
 volatile float ball_accel_ff_deadband_cm_s2 = 6.0f;
-volatile float ball_accel_ff_max_deg = 4.5f;
+volatile float ball_accel_ff_max_deg = 6.0f;
 /* Measured lap: 46935 counts over 614.2 cm => ~76.42 counts/cm. */
 volatile float ball_wheel_counts_per_cm = 76.42f;
 
-/* Edge-stuck detection & progressive rescue: if the ball clearly ran toward
- * either end and vanished, treat it as pinned/stuck at the far right or left
- * blind spot and ramp rescue tilt up to 8.5 deg without ever relaxing. */
-volatile float ball_edge_loss_cm = 4.0f;
-volatile float ball_edge_hint_cm = 5.5f;
+/* Edge-stuck detection & gentle progressive rescue: ignore brief mid-beam
+ * dropouts; when truly pinned at ends, climb smoothly up to 11.0 deg. */
+volatile float ball_edge_loss_cm = 8.0f;
+volatile float ball_edge_hint_cm = 9.0f;
 volatile float ball_loss_rescue_tilt_deg = 3.5f;
-volatile float ball_loss_rescue_max_deg = 8.5f;
+volatile float ball_loss_rescue_max_deg = 11.0f;
 
 volatile float ball_car_speed_cm_s, ball_car_accel_cm_s2;
 volatile float ball_launch_ff_deg, ball_accel_ff_deg, ball_total_ff_deg;
@@ -150,7 +150,7 @@ static uint32_t ValidCalibration(void)
     isfinite(c->motor_deg_per_beam_deg) && c->motor_deg_per_beam_deg >= 0.05f &&
     c->motor_deg_per_beam_deg <= 30.0f && isfinite(c->backlash_motor_deg) &&
     c->backlash_motor_deg >= 0.0f && c->backlash_motor_deg <= 10.0f &&
-    isfinite(c->motor_limit_deg) && c->motor_limit_deg > 0.0f && c->motor_limit_deg <= 220.0f &&
+    isfinite(c->motor_limit_deg) && c->motor_limit_deg > 0.0f && c->motor_limit_deg <= 320.0f &&
     c->max_step_hz >= 20U && c->max_step_hz <= 2000U;
 }
 
@@ -340,13 +340,13 @@ static uint32_t ClassifyLossSide(float x, float v, float trend)
 {
   float edge = fabsf(ball_edge_loss_cm);
   float hint_limit = fabsf(ball_edge_hint_cm);
-  float hint = x + Clamp(v * 0.25f, -6.0f, 6.0f);
-  if (x >= edge || hint >= hint_limit || v >= 14.0f ||
-      (x >= 1.5f && (v >= 6.0f || trend >= 1.2f))) {
+  float hint = x + Clamp(v * 0.22f, -5.0f, 5.0f);
+  if (x >= edge || hint >= hint_limit || v >= 22.0f ||
+      (x >= 5.0f && (v >= 12.0f || trend >= 2.5f))) {
     return BALL_VISION_LOST_RIGHT;
   }
-  if (x <= -edge || hint <= -hint_limit || v <= -14.0f ||
-      (x <= -1.5f && (v <= -6.0f || trend <= -1.2f))) {
+  if (x <= -edge || hint <= -hint_limit || v <= -22.0f ||
+      (x <= -5.0f && (v <= -12.0f || trend <= -2.5f))) {
     return BALL_VISION_LOST_LEFT;
   }
   return BALL_VISION_LOST_CENTER;
@@ -366,7 +366,12 @@ static void UpdateCamera(const CameraSample *s, uint32_t now, uint32_t active)
 
     if (reacquire) {
       estimate_x = measured;
-      estimate_v = 0.0f;
+      if (seen_any_valid && gap > 0U && gap <= 450U) {
+        float est_v = Clamp((measured - last_valid_x) / ((float)gap * 0.001f), -20.0f, 20.0f);
+        estimate_v = 0.5f * est_v + 0.3f * last_valid_v;
+      } else {
+        estimate_v = 0.0f;
+      }
     } else {
       float dt = (float)delta * 0.001f;
       float prediction = estimate_x + estimate_v * dt;
@@ -576,7 +581,7 @@ static float ComputeLaunchFeedforward(uint32_t now, float dt, uint32_t cur_line_
   } else {
     total_ff = kick + accel_ff;
   }
-  total_ff = Clamp(total_ff, -4.5f, 4.5f);
+  total_ff = Clamp(total_ff, -6.0f, 6.0f);
   ball_total_ff_deg = total_ff;
   return total_ff;
 }
@@ -710,18 +715,21 @@ void BallBeam_Task(uint32_t now)
     if (abs_err > ball_max_abs_err_cm) ball_max_abs_err_cm = abs_err;
   }
 
-  float beam_lim = Clamp(fabsf(ball_beam_limit_deg), 1.0f, 9.2f);
-  float beam_slew = Clamp(fabsf(ball_beam_slew_deg_s), 15.0f, 140.0f);
+  float beam_lim = Clamp(fabsf(ball_beam_limit_deg), 1.0f, 10.5f);
+  float beam_slew = Clamp(fabsf(ball_beam_slew_deg_s), 15.0f, 100.0f);
+  float active_lim = beam_lim;
   float raw_tilt;
 
   if (ball_vision_lost == BALL_VISION_LOST_RIGHT || ball_vision_lost == BALL_VISION_LOST_LEFT) {
-    /* Ball is pinned/stuck at far right (+13 cm) or far left (-13 cm):
-     * never relax below prior same-side tilt, ramp strongly up to 8.5 deg,
-     * and never let opposite-sign acceleration FF weaken the rescue tilt. */
-    float base_rescue = Clamp(fabsf(ball_loss_rescue_tilt_deg), 0.5f, beam_lim);
-    float max_rescue = Clamp(fabsf(ball_loss_rescue_max_deg), base_rescue, beam_lim);
+    /* Ball is truly pinned/stuck at far right (+13 cm) or far left (-13 cm):
+     * climb steadily up to 11.0 deg (209 deg motor, well inside 260 deg travel)
+     * with smooth 55 deg/s slew and keep learned steady-state bias intact. */
+    float max_rescue = Clamp(fabsf(ball_loss_rescue_max_deg), beam_lim, 12.5f);
+    float base_rescue = Clamp(fabsf(ball_loss_rescue_tilt_deg), 0.5f, max_rescue);
     float lost_s = (float)ball_lost_ms * 0.001f;
-    float rescue = Clamp(base_rescue + 3.5f * lost_s, base_rescue, max_rescue);
+    float rescue = Clamp(base_rescue + 3.2f * lost_s, base_rescue, max_rescue);
+    active_lim = max_rescue;
+    if (beam_slew > 55.0f) beam_slew = 55.0f;
     if (ball_vision_lost == BALL_VISION_LOST_RIGHT) {
       float hold_prior = (ball_tilt_target_deg < 0.0f) ? -ball_tilt_target_deg : 0.0f;
       if (hold_prior > rescue) rescue = Clamp(hold_prior, base_rescue, max_rescue);
@@ -733,32 +741,42 @@ void BallBeam_Task(uint32_t now)
       float boost = (ff_tilt_deg > 0.0f) ? ff_tilt_deg * 0.5f : 0.0f;
       raw_tilt = +rescue + boost;
     }
-    ball_integral_cm_s2 *= Clamp(1.0f - 6.0f * dt, 0.0f, 1.0f);
   } else {
     float kp = Clamp(ball_kp, 0.5f, 6.0f);
     float kv = Clamp(ball_kv, 1.0f, 12.0f);
-    float vlim = Clamp(ball_vel_limit_cm_s, 4.0f, 30.0f);
+    float vlim = Clamp(ball_vel_limit_cm_s, 4.0f, 35.0f);
     float requested_velocity = kp * error;
     float velocity = Clamp(requested_velocity, -vlim, vlim);
     float velocity_error = velocity - ball_velocity_cm_s;
 
+    /* Steady-state tilt bias integrator (up to +/-6.6 deg): learns vertical-belt
+     * level offset / chassis pitch smoothly so the ball centers on locked target. */
     float ki = Clamp(ball_ki_dist, 0.0f, 30.0f);
-    float ki_lim = Clamp(ball_ki_limit_cm_s2, 0.0f, 40.0f);
-    if (ball_vision_lost != BALL_VISION_OK || fabsf(ff_tilt_deg) > 0.25f ||
-        (ball_integral_cm_s2 * error < -0.05f) || fabsf(ball_velocity_cm_s) > 1.2f) {
-      ball_integral_cm_s2 *= Clamp(1.0f - 10.0f * dt, 0.0f, 1.0f);
-    } else if (fabsf(error) > 0.20f) {
-      ball_integral_cm_s2 = Clamp(ball_integral_cm_s2 + ki * error * dt, -ki_lim, ki_lim);
-    } else {
-      ball_integral_cm_s2 *= Clamp(1.0f - 4.0f * dt, 0.0f, 1.0f);
+    float ki_lim = Clamp(ball_ki_limit_cm_s2, 0.0f, 140.0f);
+    if (ball_vision_lost == BALL_VISION_OK && fabsf(ff_tilt_deg) <= 0.60f &&
+        fabsf(ball_velocity_cm_s) <= 7.0f) {
+      if (fabsf(error) > 0.15f) {
+        ball_integral_cm_s2 = Clamp(ball_integral_cm_s2 + ki * error * dt, -ki_lim, ki_lim);
+      }
     }
 
     float acceleration = kv * velocity_error + ball_integral_cm_s2;
     float feedback_tilt = acceleration * (RAD_TO_DEG / BALL_K_CM_S2_RAD);
     raw_tilt = feedback_tilt + ff_tilt_deg;
+
+    /* Anti-slapback: while the ball is returning toward target and still >2.5 cm
+     * away, never slam strong opposite-sign brake tilt that knocks it back to end. */
+    float bias_deg = ball_integral_cm_s2 * (RAD_TO_DEG / BALL_K_CM_S2_RAD);
+    if (error > 2.5f && ball_velocity_cm_s > 0.0f) {
+      float floor_tilt = bias_deg - 1.5f;
+      if (raw_tilt < floor_tilt) raw_tilt = floor_tilt;
+    } else if (error < -2.5f && ball_velocity_cm_s < 0.0f) {
+      float ceil_tilt = bias_deg + 1.5f;
+      if (raw_tilt > ceil_tilt) raw_tilt = ceil_tilt;
+    }
   }
 
-  float desired = Clamp(raw_tilt, -beam_lim, beam_lim);
+  float desired = Clamp(raw_tilt, -active_lim, active_lim);
   float next = Clamp(desired, ball_tilt_target_deg - beam_slew * dt,
                      ball_tilt_target_deg + beam_slew * dt);
   ball_tilt_target_deg = next;

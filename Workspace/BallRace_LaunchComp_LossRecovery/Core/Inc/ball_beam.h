@@ -8,7 +8,7 @@
 #define BALL_MOTOR_TO_BALL_SIGN         1
 #define BALL_MOTOR_DEG_PER_BEAM_DEG     19.0f
 #define BALL_BACKLASH_MOTOR_DEG         0.0f
-#define BALL_MOTOR_LIMIT_DEG            185.0f
+#define BALL_MOTOR_LIMIT_DEG            260.0f
 #define BALL_MAX_STEP_HZ                1000U
 #define BALL_LEVEL_MOTOR_OFFSET_DEG     53.00f
 #define BALL_CAMERA_ZERO_OFFSET_CM      0.0f

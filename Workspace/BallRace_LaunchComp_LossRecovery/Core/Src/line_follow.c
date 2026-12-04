@@ -8,9 +8,10 @@
 #define LOST_MS 100U
 #define ALL_BLACK_MS 60U
 #define PWM_STEP 8U
-#define LAUNCH_SOFT_MS 2200U
-#define LAUNCH_PRELOAD_PWM 120U
-#define LAUNCH_ACCEL_STEP 3U
+#define LAUNCH_SOFT_MS 2400U
+#define LAUNCH_PRELOAD_PWM 130U
+#define LAUNCH_BASE_STEP 3U
+#define LAUNCH_STEER_STEP 20U
 #define RACE_TRACK_MAX_PWM 400U
 #define RACE_ACCEL_STEP 10U
 #define STRAIGHT_ACCEL_STEP 10U
@@ -80,6 +81,7 @@ volatile uint32_t line_race_stop_advance_counts = 4900U;
 volatile uint32_t line_race_brake_counts, line_race_stopped_counts, line_race_odom_stop;
 static uint32_t control_tick, seen_frame, bad_tick, bad_kind, have_error;
 static int32_t previous_error;
+static uint32_t launch_base_pwm;
 static uint32_t racing, race_start_tick, race_frame, ordinary_frames, a_frames;
 static uint32_t lap_reference, a_first_counts, a_first_tick, a_first_mask, offset_counts;
 static uint32_t calibrated_brake_at, calibrated_a_arm_at, measured_approach_at;
@@ -452,7 +454,7 @@ void LineFollow_Task(void)
     previous_error = line_error_x1000;
     have_error = 0U;
     bad_kind = 0U;
-    line_left_target = line_right_target = LAUNCH_PRELOAD_PWM;
+    launch_base_pwm = LAUNCH_PRELOAD_PWM;
     race_start(now);
   }
   if (line_state != 1U) return;
@@ -486,11 +488,30 @@ void LineFollow_Task(void)
   control_tick = now;
   seen_frame = gray_scan_count;
   uint32_t fast_track = racing && line_race_phase == RACE_TRACK;
+  uint32_t launch_soft = racing && line_race_elapsed_ms < LAUNCH_SOFT_MS;
   uint32_t limit = fast_track ? RACE_TRACK_MAX_PWM : line_max_pwm;
   if (straight_boost) limit = WHEEL_DRIVE_MAX_PWM;
   if (base > limit) base = limit;
+  /* Decouple soft launch ramp onto common base speed only, so differential
+   * steering can still respond at full speed if the car drifts left on launch. */
+  if (launch_soft)
+  {
+    launch_base_pwm = slew(launch_base_pwm, base, LAUNCH_BASE_STEP, RACE_DECEL_STEP);
+    if (base > launch_base_pwm) base = launch_base_pwm;
+  }
   int32_t derivative = have_error ? (int32_t)((int64_t)(error - previous_error) * CONTROL_MS / elapsed) : 0;
   int32_t correction = (int32_t)(((int64_t)line_kp * error + (int64_t)line_kd * derivative) / 1000);
+  /* While driving off the wide A start bar (grayscale error masked to 0),
+   * lightly balance left/right wheel speeds via encoders to cancel motor asymmetry. */
+  if (racing && line_race_phase == RACE_LEAVE_A && wide)
+  {
+    int32_t l_spd = (int32_t)magnitude(wheel_left_counts_per_second);
+    int32_t r_spd = (int32_t)magnitude(wheel_right_counts_per_second);
+    int32_t sync_corr = (r_spd - l_spd) / 6;
+    if (sync_corr > 45) sync_corr = 45;
+    if (sync_corr < -45) sync_corr = -45;
+    correction += sync_corr;
+  }
   previous_error = error;
   have_error = 1U;
   if (fast_track)
@@ -507,8 +528,9 @@ void LineFollow_Task(void)
   uint32_t right = clamp((int32_t)base - correction, limit);
   uint32_t up = fast_track ? RACE_ACCEL_STEP : PWM_STEP;
   if (straight_boost) up = STRAIGHT_ACCEL_STEP;
-  if (racing && line_race_elapsed_ms < LAUNCH_SOFT_MS) up = LAUNCH_ACCEL_STEP;
+  if (launch_soft) up = LAUNCH_STEER_STEP;
   uint32_t down = racing ? RACE_DECEL_STEP : PWM_STEP;
+  if (launch_soft && down < LAUNCH_STEER_STEP) down = LAUNCH_STEER_STEP;
   if (racing && line_race_phase == RACE_APPROACH) down = APPROACH_DECEL_STEP;
   line_left_target = slew(line_left_target, left, up, down);
   line_right_target = slew(line_right_target, right, up, down);
