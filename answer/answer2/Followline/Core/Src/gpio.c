@@ -22,7 +22,6 @@
 #include "gpio.h"
 
 /* USER CODE BEGIN 0 */
-#include "stepper.h"
 
 /* USER CODE END 0 */
 
@@ -46,28 +45,42 @@ void MX_GPIO_Init(void)
   GPIO_InitTypeDef GPIO_InitStruct = {0};
 
   /* GPIO Ports Clock Enable */
+  __HAL_RCC_GPIOE_CLK_ENABLE();
   __HAL_RCC_GPIOF_CLK_ENABLE();
-  __HAL_RCC_GPIOC_CLK_ENABLE();
   __HAL_RCC_GPIOA_CLK_ENABLE();
   __HAL_RCC_GPIOG_CLK_ENABLE();
-  __HAL_RCC_GPIOE_CLK_ENABLE();
-  __HAL_RCC_GPIOB_CLK_ENABLE();
+  __HAL_RCC_GPIOC_CLK_ENABLE();
   __HAL_RCC_GPIOD_CLK_ENABLE();
+  __HAL_RCC_GPIOB_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(STEP_DIR_GPIO_Port, STEP_DIR_Pin, GPIO_PIN_RESET);
-  HAL_GPIO_WritePin(STEP_EN_GPIO_Port, STEP_EN_Pin, STEPPER_EN_INACTIVE_LEVEL);
+  HAL_GPIO_WritePin(GPIOE, STEP_EN_Pin|STEP_DIR_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOF, GRAY_AD2_Pin|GRAY_AD0_Pin|GRAY_AD1_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOD, MOTOR_L_IN1_Pin|MOTOR_L_IN2_Pin|MOTOR_R_IN1_Pin|MOTOR_R_IN2_Pin
                           |MOTOR_STBY_Pin, GPIO_PIN_RESET);
 
-  /*Configure GPIO pins : TRACK_1_Pin TRACK_2_Pin TRACK_3_Pin TRACK_4_Pin
-                           TRACK_5_Pin TRACK_6_Pin TRACK_7_Pin TRACK_8_Pin */
-  GPIO_InitStruct.Pin = TRACK_1_Pin|TRACK_2_Pin|TRACK_3_Pin|TRACK_4_Pin
-                          |TRACK_5_Pin|TRACK_6_Pin|TRACK_7_Pin|TRACK_8_Pin;
+  /*Configure GPIO pins : STEP_EN_Pin STEP_DIR_Pin */
+  GPIO_InitStruct.Pin = STEP_EN_Pin|STEP_DIR_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : GRAY_OUT_Pin */
+  GPIO_InitStruct.Pin = GRAY_OUT_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(GRAY_OUT_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : GRAY_AD2_Pin GRAY_AD0_Pin GRAY_AD1_Pin */
+  GPIO_InitStruct.Pin = GRAY_AD2_Pin|GRAY_AD0_Pin|GRAY_AD1_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOF, &GPIO_InitStruct);
 
   /*Configure GPIO pins : KEY_START_Pin KEY_MODE_Pin */
@@ -75,13 +88,6 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(GPIOG, &GPIO_InitStruct);
-
-  /*Configure GPIO pins : STEP_DIR_Pin STEP_EN_Pin */
-  GPIO_InitStruct.Pin = STEP_DIR_Pin|STEP_EN_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
 
   /*Configure GPIO pins : LIMIT_HOME_Pin LIMIT_UPPER_Pin */
   GPIO_InitStruct.Pin = LIMIT_HOME_Pin|LIMIT_UPPER_Pin;
