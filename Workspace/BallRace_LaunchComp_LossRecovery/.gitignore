@@ -1,0 +1,8 @@
+build
+mx.scratch
+!.settings
+Debug/
+Release/
+backups/
+!/.vscode/
+!/.vscode/*.json

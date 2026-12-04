@@ -1,0 +1,784 @@
+#include "ball_beam.h"
+#include "stepper.h"
+#include "absolute_reference.h"
+#include "vision_i2c.h"
+#include "line_follow.h"
+#include "wheel_test.h"
+#include <math.h>
+#include <string.h>
+
+extern volatile uint32_t stepper_firmware_version;
+
+#define CONTROL_MS              5U
+#define BALL_TRACE_PERIOD_MS    70U /* 400 samples x 70 ms = 28 s full-lap trace */
+#define QUALITY_MIN             30U
+#define BALL_TARGET_LIMIT_CM    10.5f
+#define BALL_MEAS_CLAMP_CM      14.0f
+#define BALL_LOCK_FRESH_MS      500U
+#define BALL_LOSS_GRACE_MS      130U
+#define BALL_CENTER_COAST_MS    150U
+#define BALL_CENTER_UPGRADE_MS  300U
+#define BALL_FINISH_RELEASE_MS  800U
+#define BALL_K_CM_S2_RAD        950.0f /* Calibrated from live acceleration traces. */
+#define GRAVITY_CM_S2           980.0f
+#define RAD_TO_DEG              57.2957795f
+
+volatile uint32_t ball_stage, ball_error, ball_request;
+volatile float ball_position_cm, ball_velocity_cm_s;
+volatile float ball_reference_cm, ball_reference_velocity_cm_s;
+volatile float ball_tilt_target_deg, ball_motor_target_deg;
+volatile float ball_motor_angle_deg, ball_integral_cm_s2;
+
+volatile uint32_t ball_target_locked, ball_has_valid_sample;
+volatile float ball_locked_target_cm;
+volatile float ball_level_offset_deg = BALL_LEVEL_MOTOR_OFFSET_DEG;
+volatile uint32_t ball_vision_lost, ball_lost_ms, ball_vision_lost_events;
+volatile float ball_last_valid_cm, ball_max_abs_err_cm;
+
+/* Crisp 200 Hz PD gains verified in BallHold_ManualAccelTest (2026120410). */
+volatile float ball_kp = 2.6f;
+volatile float ball_kv = 6.2f;
+volatile float ball_vel_limit_cm_s = 16.0f;
+volatile float ball_ki_dist = 4.0f;
+volatile float ball_ki_limit_cm_s2 = 12.0f;
+volatile float ball_beam_limit_deg = 8.5f;
+volatile float ball_beam_slew_deg_s = 110.0f;
+volatile float ball_motor_servo_gain = 48.0f;
+
+/* Tunable launch & longitudinal acceleration feedforward parameters.
+ * Positive camera cm is toward rear/right (+13 cm on launch).
+ * Positive beam angle accelerates ball toward +cm, so launch compensation
+ * uses negative tilt (ball_launch_sign = -1.0f) to lift the rear end. */
+volatile uint32_t ball_launch_comp_enable = 1U;
+volatile float ball_launch_sign = -1.0f;
+volatile float ball_launch_kick_deg = 1.2f;
+volatile uint32_t ball_launch_ramp_ms = 80U;
+volatile uint32_t ball_launch_hold_ms = 700U;
+volatile uint32_t ball_launch_decay_ms = 500U;
+volatile float ball_accel_ff_gain = 1.05f;
+volatile float ball_brake_ff_gain = 0.95f;
+volatile float ball_accel_ff_deadband_cm_s2 = 6.0f;
+volatile float ball_accel_ff_max_deg = 4.5f;
+/* Measured lap: 46935 counts over 614.2 cm => ~76.42 counts/cm. */
+volatile float ball_wheel_counts_per_cm = 76.42f;
+
+/* Edge-stuck detection & progressive rescue: if the ball clearly ran toward
+ * either end and vanished, treat it as pinned/stuck at the far right or left
+ * blind spot and ramp rescue tilt up to 8.5 deg without ever relaxing. */
+volatile float ball_edge_loss_cm = 4.0f;
+volatile float ball_edge_hint_cm = 5.5f;
+volatile float ball_loss_rescue_tilt_deg = 3.5f;
+volatile float ball_loss_rescue_max_deg = 8.5f;
+
+volatile float ball_car_speed_cm_s, ball_car_accel_cm_s2;
+volatile float ball_launch_ff_deg, ball_accel_ff_deg, ball_total_ff_deg;
+
+volatile uint32_t ball_trace_count, ball_trace_saved_ok;
+BallTraceSample ball_trace[BALL_TRACE_CAPACITY];
+static uint32_t trace_dirty;
+
+typedef struct {
+  uint32_t count, online, valid, quality, camera_tick, received_tick;
+  int32_t position;
+} CameraSample;
+
+static BallBeamCalibration calibration;
+static uint32_t ball_control_tick;
+static uint32_t camera_count, camera_tick, sample_tick, seen_any_valid;
+static uint32_t encoder_count, ball_encoder_tick;
+static uint32_t motor_monitor, motor_tick;
+static int32_t motor_direction, backlash_direction;
+static float estimate_x, estimate_v, prev_measured_x;
+static float last_valid_x, last_valid_v;
+static float trail_x, trail_delta_x;
+static uint32_t trail_tick;
+static float previous_motor, progress_motor, direction_motor;
+static float last_raw_abs_deg;
+static float uncompensated_target, backlash_offset;
+
+/* Chassis motion observer (read-only observation of line_follow / wheel_test). */
+static uint32_t prev_line_state;
+static uint32_t launch_armed, launch_active, launch_start_tick;
+static uint32_t finish_hold_active, finish_hold_tick;
+static uint32_t trace_start_tick, trace_sample_tick;
+static float filtered_car_speed, prev_filtered_car_speed, filtered_car_accel;
+
+static float Clamp(float x, float lo, float hi)
+{
+  return x < lo ? lo : (x > hi ? hi : x);
+}
+
+static float WrapDeg180(float deg)
+{
+  while (deg > 180.0f) deg -= 360.0f;
+  while (deg <= -180.0f) deg += 360.0f;
+  return deg;
+}
+
+static uint32_t Age(uint32_t now, uint32_t then)
+{
+  return (uint32_t)(then - now) <= 1U ? 0U : now - then;
+}
+
+static void Fail(uint32_t reason)
+{
+  Stepper_Stop();
+  ball_error = reason;
+  ball_stage = BALL_FAULT;
+  ball_integral_cm_s2 = 0.0f;
+  motor_monitor = 0U;
+}
+
+static void CameraSnapshot(CameraSample *s)
+{
+  uint32_t mask = __get_PRIMASK();
+  __disable_irq();
+  s->count = vision_frame_count;
+  s->online = vision_online;
+  s->valid = vision_valid;
+  s->quality = vision_quality;
+  s->camera_tick = vision_camera_tick;
+  s->received_tick = vision_received_tick;
+  s->position = vision_position_cmx100;
+  __set_PRIMASK(mask);
+}
+
+static uint32_t ValidCalibration(void)
+{
+  const BallBeamCalibration *c = &calibration;
+  return c->verified == 15U && (c->motor_to_ball_sign == 1 || c->motor_to_ball_sign == -1) &&
+    isfinite(c->motor_deg_per_beam_deg) && c->motor_deg_per_beam_deg >= 0.05f &&
+    c->motor_deg_per_beam_deg <= 30.0f && isfinite(c->backlash_motor_deg) &&
+    c->backlash_motor_deg >= 0.0f && c->backlash_motor_deg <= 10.0f &&
+    isfinite(c->motor_limit_deg) && c->motor_limit_deg > 0.0f && c->motor_limit_deg <= 220.0f &&
+    c->max_step_hz >= 20U && c->max_step_hz <= 2000U;
+}
+
+static void SaveTraceToFlash(uint32_t end_line_state)
+{
+  if (!trace_dirty || ball_trace_count < 10U) return;
+  trace_dirty = 0U;
+  /* Stop both motors and suspend I2C2 before blocking Flash erase (~1-2 s)
+   * so STM32 never holds SCL low and stalls MaixCAM2's I2C7 controller. */
+  Stepper_Stop();
+  Wheel_TestEmergencyStop();
+  VisionI2C_Suspend();
+
+  BallTraceHeader hdr;
+  memset(&hdr, 0, sizeof(hdr));
+  hdr.magic = BALL_TRACE_FLASH_MAGIC;
+  hdr.firmware_version = stepper_firmware_version;
+  hdr.count = ball_trace_count > BALL_TRACE_CAPACITY ? BALL_TRACE_CAPACITY : ball_trace_count;
+  hdr.lap_ms = line_race_lap_ms ? line_race_lap_ms : line_race_elapsed_ms;
+  hdr.end_line_state = end_line_state;
+  hdr.end_line_fault = line_fault;
+  hdr.end_ball_error = ball_error;
+  hdr.lost_events = ball_vision_lost_events;
+  hdr.locked_target_cm = ball_locked_target_cm;
+  hdr.max_abs_err_cm = ball_max_abs_err_cm;
+  hdr.level_offset_deg = ball_level_offset_deg;
+
+  HAL_StatusTypeDef st = HAL_FLASH_Unlock();
+  if (st == HAL_OK) {
+    FLASH_EraseInitTypeDef erase = {0};
+    uint32_t sector_err = 0U;
+    erase.TypeErase = FLASH_TYPEERASE_SECTORS;
+    erase.VoltageRange = FLASH_VOLTAGE_RANGE_3;
+    erase.Sector = FLASH_SECTOR_11;
+    erase.NbSectors = 1U;
+    st = HAL_FLASHEx_Erase(&erase, &sector_err);
+    if (st == HAL_OK) {
+      uint32_t addr = BALL_TRACE_FLASH_ADDR;
+      const uint32_t *w = (const uint32_t *)&hdr;
+      for (uint32_t i = 0U; i < sizeof(hdr) / 4U && st == HAL_OK; i++, addr += 4U) {
+        st = HAL_FLASH_Program(FLASH_TYPEPROGRAM_WORD, addr, w[i]);
+      }
+      const uint32_t *dw = (const uint32_t *)ball_trace;
+      uint32_t total_words = (hdr.count * sizeof(BallTraceSample)) / 4U;
+      for (uint32_t i = 0U; i < total_words && st == HAL_OK; i++, addr += 4U) {
+        st = HAL_FLASH_Program(FLASH_TYPEPROGRAM_WORD, addr, dw[i]);
+      }
+    }
+    (void)HAL_FLASH_Lock();
+  }
+  ball_trace_saved_ok = (st == HAL_OK) ? 1U : 0U;
+  VisionI2C_Resume();
+}
+
+static void ResetToIdle(void)
+{
+  Stepper_Stop();
+  if (ball_stage == BALL_WAIT_CALIBRATION) return;
+  ball_error = BALL_OK;
+  ball_stage = BALL_IDLE;
+  ball_target_locked = 0U;
+  ball_tilt_target_deg = 0.0f;
+  ball_motor_target_deg = 0.0f;
+  ball_integral_cm_s2 = 0.0f;
+  ball_vision_lost = BALL_VISION_OK;
+  ball_lost_ms = 0U;
+  motor_monitor = 0U;
+  uncompensated_target = backlash_offset = 0.0f;
+  backlash_direction = 0;
+}
+
+/* Immediately latch current ball position and hand-adjusted beam angle on RUN start. */
+static void LockAndActivate(const CameraSample *s, uint32_t now)
+{
+  if (ball_stage == BALL_WAIT_CALIBRATION) return;
+  if (ball_stage == BALL_FAULT) {
+    Stepper_ClearFault();
+    ball_error = BALL_OK;
+  }
+
+  float lock_cm = last_valid_x;
+  if (s->count != 0U && s->online && s->valid && s->quality >= QUALITY_MIN) {
+    lock_cm = Clamp((float)s->position * 0.01f - BALL_CAMERA_ZERO_OFFSET_CM,
+                    -BALL_MEAS_CLAMP_CM, BALL_MEAS_CLAMP_CM);
+    estimate_x = lock_cm;
+    estimate_v = 0.0f;
+    prev_measured_x = lock_cm;
+    last_valid_x = lock_cm;
+    last_valid_v = 0.0f;
+    trail_x = lock_cm;
+    trail_delta_x = 0.0f;
+    trail_tick = now;
+    ball_last_valid_cm = lock_cm;
+    ball_position_cm = lock_cm;
+    ball_velocity_cm_s = 0.0f;
+    camera_count = s->count;
+    camera_tick = s->camera_tick;
+    sample_tick = s->received_tick;
+    seen_any_valid = 1U;
+  } else if (!seen_any_valid) {
+    lock_cm = 0.0f;
+  }
+
+  if (absolute_record_valid && absolute_signal_valid) {
+    ball_level_offset_deg = absolute_relative_deg;
+    last_raw_abs_deg = absolute_relative_deg;
+    ball_motor_angle_deg = 0.0f;
+    previous_motor = 0.0f;
+    encoder_count = absolute_frame_count;
+    ball_encoder_tick = now;
+  }
+
+  ball_locked_target_cm = Clamp(lock_cm, -BALL_TARGET_LIMIT_CM, BALL_TARGET_LIMIT_CM);
+  ball_reference_cm = ball_locked_target_cm;
+  ball_reference_velocity_cm_s = 0.0f;
+  ball_target_locked = 1U;
+  ball_max_abs_err_cm = 0.0f;
+  ball_vision_lost = BALL_VISION_OK;
+  ball_lost_ms = 0U;
+  ball_vision_lost_events = 0U;
+  ball_integral_cm_s2 = 0.0f;
+  ball_tilt_target_deg = 0.0f;
+  ball_motor_target_deg = 0.0f;
+  uncompensated_target = 0.0f;
+  backlash_offset = 0.0f;
+  backlash_direction = 0;
+  motor_monitor = 0U;
+  ball_trace_count = 0U;
+  ball_trace_saved_ok = 0U;
+  trace_dirty = 1U;
+  trace_start_tick = now;
+  trace_sample_tick = now;
+  ball_stage = BALL_HOLD_TARGET;
+  Stepper_EnableHold();
+}
+
+void BallBeam_Init(uint32_t now)
+{
+  Stepper_Stop();
+  calibration = ball_calibration;
+  ball_error = BALL_OK;
+  ball_request = 0U;
+  ball_position_cm = ball_velocity_cm_s = 0.0f;
+  ball_reference_cm = ball_reference_velocity_cm_s = 0.0f;
+  ball_tilt_target_deg = ball_motor_target_deg = 0.0f;
+  ball_motor_angle_deg = ball_integral_cm_s2 = 0.0f;
+  ball_target_locked = 0U;
+  ball_has_valid_sample = 0U;
+  ball_locked_target_cm = 0.0f;
+  ball_level_offset_deg = BALL_LEVEL_MOTOR_OFFSET_DEG;
+  ball_vision_lost = BALL_VISION_OK;
+  ball_lost_ms = 0U;
+  ball_vision_lost_events = 0U;
+  ball_last_valid_cm = 0.0f;
+  ball_max_abs_err_cm = 0.0f;
+  ball_car_speed_cm_s = ball_car_accel_cm_s2 = 0.0f;
+  ball_launch_ff_deg = ball_accel_ff_deg = ball_total_ff_deg = 0.0f;
+  ball_trace_count = 0U;
+  ball_trace_saved_ok = 0U;
+  trace_dirty = 0U;
+
+  estimate_x = estimate_v = prev_measured_x = 0.0f;
+  last_valid_x = last_valid_v = 0.0f;
+  trail_x = trail_delta_x = 0.0f;
+  trail_tick = now;
+  camera_count = camera_tick = sample_tick = seen_any_valid = 0U;
+  encoder_count = ball_encoder_tick = 0U;
+  ball_control_tick = motor_tick = trace_start_tick = trace_sample_tick = now;
+  motor_monitor = 0U;
+  motor_direction = backlash_direction = 0;
+  uncompensated_target = backlash_offset = 0.0f;
+  prev_line_state = line_state;
+  launch_armed = launch_active = finish_hold_active = 0U;
+  last_raw_abs_deg = absolute_relative_deg;
+  launch_start_tick = finish_hold_tick = now;
+  filtered_car_speed = prev_filtered_car_speed = filtered_car_accel = 0.0f;
+
+  if (!ValidCalibration()) {
+    ball_stage = BALL_WAIT_CALIBRATION;
+    ball_error = BALL_BAD_CALIBRATION;
+  } else {
+    ball_stage = BALL_IDLE;
+  }
+}
+
+static uint32_t ClassifyLossSide(float x, float v, float trend)
+{
+  float edge = fabsf(ball_edge_loss_cm);
+  float hint_limit = fabsf(ball_edge_hint_cm);
+  float hint = x + Clamp(v * 0.25f, -6.0f, 6.0f);
+  if (x >= edge || hint >= hint_limit || v >= 14.0f ||
+      (x >= 1.5f && (v >= 6.0f || trend >= 1.2f))) {
+    return BALL_VISION_LOST_RIGHT;
+  }
+  if (x <= -edge || hint <= -hint_limit || v <= -14.0f ||
+      (x <= -1.5f && (v <= -6.0f || trend <= -1.2f))) {
+    return BALL_VISION_LOST_LEFT;
+  }
+  return BALL_VISION_LOST_CENTER;
+}
+
+static void UpdateCamera(const CameraSample *s, uint32_t now, uint32_t active)
+{
+  uint32_t got_valid = 0U;
+  if (s->count != 0U && s->online && s->count != camera_count &&
+      s->valid && s->quality >= QUALITY_MIN) {
+    float measured = Clamp((float)s->position * 0.01f - BALL_CAMERA_ZERO_OFFSET_CM,
+                           -BALL_MEAS_CLAMP_CM, BALL_MEAS_CLAMP_CM);
+    uint32_t delta = s->camera_tick - camera_tick;
+    uint32_t gap = Age(s->received_tick, sample_tick);
+    uint32_t reacquire = (!seen_any_valid) || (ball_vision_lost != BALL_VISION_OK) ||
+                         (delta == 0U) || (delta > 250U) || (gap > 250U);
+
+    if (reacquire) {
+      estimate_x = measured;
+      estimate_v = 0.0f;
+    } else {
+      float dt = (float)delta * 0.001f;
+      float prediction = estimate_x + estimate_v * dt;
+      float residual = measured - prediction;
+      float raw_v = Clamp((measured - prev_measured_x) / dt, -80.0f, 80.0f);
+      if (fabsf(residual) > 3.5f + 25.0f * dt) {
+        estimate_x = measured;
+        estimate_v = raw_v * 0.45f;
+      } else {
+        estimate_x = prediction + 0.80f * residual;
+        estimate_v += 0.55f * (raw_v - estimate_v);
+      }
+    }
+    prev_measured_x = measured;
+    if (!isfinite(estimate_x)) estimate_x = measured;
+    if (!isfinite(estimate_v)) estimate_v = 0.0f;
+
+    seen_any_valid = 1U;
+    camera_count = s->count;
+    camera_tick = s->camera_tick;
+    sample_tick = s->received_tick;
+    last_valid_x = estimate_x;
+    last_valid_v = estimate_v;
+    if (Age(now, trail_tick) >= 180U) {
+      trail_delta_x = estimate_x - trail_x;
+      trail_x = estimate_x;
+      trail_tick = now;
+    } else {
+      trail_delta_x = estimate_x - trail_x;
+    }
+    ball_last_valid_cm = estimate_x;
+    ball_vision_lost = BALL_VISION_OK;
+    ball_lost_ms = 0U;
+    got_valid = 1U;
+  }
+
+  uint32_t age_ms = seen_any_valid ? Age(now, sample_tick) : 9999U;
+  ball_has_valid_sample = (seen_any_valid && s->online && age_ms <= BALL_LOCK_FRESH_MS) ? 1U : 0U;
+
+  if (!active) {
+    if (ball_has_valid_sample) {
+      ball_position_cm = Clamp(estimate_x, -BALL_MEAS_CLAMP_CM, BALL_MEAS_CLAMP_CM);
+      ball_velocity_cm_s = estimate_v;
+    }
+    return;
+  }
+
+  /* Active mode: never fault on camera dropout; remember left/right disappearance side. */
+  uint32_t missing_now = (!got_valid) &&
+      ((!s->online) || (s->count != camera_count && (!s->valid || s->quality < QUALITY_MIN)) ||
+       (age_ms > BALL_LOSS_GRACE_MS));
+
+  if (missing_now && age_ms >= BALL_LOSS_GRACE_MS) {
+    uint32_t prev_lost = ball_vision_lost;
+    uint32_t side;
+    if (prev_lost == BALL_VISION_LOST_RIGHT || prev_lost == BALL_VISION_LOST_LEFT) {
+      side = prev_lost;
+    } else {
+      side = ClassifyLossSide(last_valid_x, last_valid_v, trail_delta_x);
+      /* If still missing past 300 ms, the ball cannot be sitting visible in the center;
+       * commit to whichever end it was leaning/moving toward so rescue always kicks in. */
+      if (side == BALL_VISION_LOST_CENTER && age_ms >= BALL_CENTER_UPGRADE_MS) {
+        float bias = last_valid_x + Clamp(last_valid_v * 0.15f, -4.0f, 4.0f) + trail_delta_x * 0.5f;
+        side = (bias >= 0.0f) ? BALL_VISION_LOST_RIGHT : BALL_VISION_LOST_LEFT;
+      }
+    }
+    if (prev_lost == BALL_VISION_OK) ball_vision_lost_events++;
+    ball_vision_lost = side;
+    ball_lost_ms = age_ms;
+
+    if (side == BALL_VISION_LOST_RIGHT) {
+      /* Stuck at far right (+cm) blind end. */
+      ball_position_cm = 13.0f;
+      ball_velocity_cm_s = 0.0f;
+    } else if (side == BALL_VISION_LOST_LEFT) {
+      /* Stuck at far left (-cm) blind end. */
+      ball_position_cm = -13.0f;
+      ball_velocity_cm_s = 0.0f;
+    } else if (age_ms <= BALL_CENTER_COAST_MS) {
+      float coast_s = (float)age_ms * 0.001f;
+      float decay = Clamp(1.0f - (float)age_ms / (float)BALL_CENTER_COAST_MS, 0.0f, 1.0f);
+      ball_position_cm = Clamp(last_valid_x + last_valid_v * coast_s * 0.5f,
+                               -BALL_MEAS_CLAMP_CM, BALL_MEAS_CLAMP_CM);
+      ball_velocity_cm_s = last_valid_v * decay;
+    } else {
+      ball_position_cm = last_valid_x;
+      ball_velocity_cm_s = 0.0f;
+    }
+    return;
+  }
+
+  ball_lost_ms = 0U;
+  ball_position_cm = Clamp(estimate_x + estimate_v * ((float)age_ms * 0.001f),
+                           -BALL_MEAS_CLAMP_CM, BALL_MEAS_CLAMP_CM);
+  ball_velocity_cm_s = estimate_v;
+}
+
+static uint32_t CheckEncoder(uint32_t now, uint32_t active)
+{
+  if (!absolute_record_valid || !absolute_signal_valid) {
+    if (active) Fail(BALL_ENCODER_LOST);
+    return 0U;
+  }
+  /* Unwrap encoder deltas continuously in active mode so >180 deg motor travel
+   * (up to +/-10 deg beam tilt) never wraps across +/-180 deg. */
+  if (absolute_frame_count != encoder_count) {
+    float raw = absolute_relative_deg;
+    if (active) {
+      float step = WrapDeg180(raw - last_raw_abs_deg);
+      if (!isfinite(step) || fabsf(step) > 15.0f) {
+        Fail(BALL_ENCODER_JUMP);
+        return 0U;
+      }
+      ball_motor_angle_deg += step;
+    } else {
+      ball_motor_angle_deg = WrapDeg180(raw - ball_level_offset_deg);
+    }
+    last_raw_abs_deg = raw;
+    encoder_count = absolute_frame_count;
+    ball_encoder_tick = now;
+    previous_motor = ball_motor_angle_deg;
+  } else if (Age(now, ball_encoder_tick) > 40U) {
+    if (active) Fail(BALL_ENCODER_LOST);
+    return 0U;
+  }
+  if (!isfinite(ball_motor_angle_deg) || fabsf(ball_motor_angle_deg) > calibration.motor_limit_deg) {
+    if (active) Fail(BALL_TRAVEL_LIMIT);
+    return 0U;
+  }
+  return 1U;
+}
+
+/* Read-only observation of line_follow / wheel encoders for launch & accel FF. */
+static float ComputeLaunchFeedforward(uint32_t now, float dt, uint32_t cur_line_state)
+{
+  int32_t lv = wheel_left_counts_per_second;
+  int32_t rv = wheel_right_counts_per_second;
+  float abs_l = (lv < 0) ? -(float)lv : (float)lv;
+  float abs_r = (rv < 0) ? -(float)rv : (float)rv;
+  float cpc = (ball_wheel_counts_per_cm > 1.0f) ? ball_wheel_counts_per_cm : 76.42f;
+  float raw_speed_cm_s = 0.5f * (abs_l + abs_r) / cpc;
+
+  float alpha_v = Clamp(dt / (0.025f + dt), 0.0f, 1.0f);
+  filtered_car_speed += alpha_v * (raw_speed_cm_s - filtered_car_speed);
+  float raw_accel_cm_s2 = (dt > 0.001f)
+      ? (filtered_car_speed - prev_filtered_car_speed) / dt
+      : 0.0f;
+  prev_filtered_car_speed = filtered_car_speed;
+
+  float alpha_a = Clamp(dt / (0.030f + dt), 0.0f, 1.0f);
+  filtered_car_accel += alpha_a * (raw_accel_cm_s2 - filtered_car_accel);
+  ball_car_speed_cm_s = filtered_car_speed;
+  ball_car_accel_cm_s2 = filtered_car_accel;
+
+  if (!ball_launch_comp_enable || cur_line_state != 1U) {
+    ball_launch_ff_deg = 0.0f;
+    ball_accel_ff_deg = 0.0f;
+    ball_total_ff_deg = 0.0f;
+    return 0.0f;
+  }
+
+  /* Trigger launch pre-tilt the moment wheels break static friction, not while stalled. */
+  if (launch_armed && raw_speed_cm_s >= 0.8f) {
+    launch_armed = 0U;
+    launch_active = 1U;
+    launch_start_tick = now;
+  }
+
+  float sign = (ball_launch_sign >= 0.0f) ? 1.0f : -1.0f;
+
+  float kick = 0.0f;
+  if (launch_active) {
+    uint32_t elapsed = Age(now, launch_start_tick);
+    uint32_t ramp = ball_launch_ramp_ms;
+    uint32_t hold = ball_launch_hold_ms;
+    uint32_t decay = ball_launch_decay_ms;
+    float mag = Clamp(fabsf(ball_launch_kick_deg), 0.0f, fabsf(ball_beam_limit_deg));
+    if (elapsed < ramp && ramp > 0U) {
+      kick = sign * mag * ((float)elapsed / (float)ramp);
+    } else if (elapsed < ramp + hold) {
+      kick = sign * mag;
+    } else if (elapsed < ramp + hold + decay && decay > 0U) {
+      float frac = 1.0f - (float)(elapsed - ramp - hold) / (float)decay;
+      kick = sign * mag * Clamp(frac, 0.0f, 1.0f);
+    } else {
+      launch_active = 0U;
+      kick = 0.0f;
+    }
+  }
+  ball_launch_ff_deg = kick;
+
+  float accel_ff = 0.0f;
+  float db = fabsf(ball_accel_ff_deadband_cm_s2);
+  float a_eff = 0.0f;
+  if (filtered_car_accel > db) {
+    a_eff = (filtered_car_accel - db) * Clamp(ball_accel_ff_gain, 0.0f, 2.0f);
+  } else if (filtered_car_accel < -db) {
+    a_eff = (filtered_car_accel + db) * Clamp(ball_brake_ff_gain, 0.0f, 2.0f);
+  }
+  float max_aff = Clamp(fabsf(ball_accel_ff_max_deg), 0.0f, fabsf(ball_beam_limit_deg));
+  accel_ff = Clamp(sign * (a_eff / GRAVITY_CM_S2) * RAD_TO_DEG, -max_aff, max_aff);
+  ball_accel_ff_deg = accel_ff;
+
+  float total_ff;
+  if (kick * accel_ff > 0.0f) {
+    total_ff = (fabsf(kick) >= fabsf(accel_ff)) ? kick : accel_ff;
+  } else {
+    total_ff = kick + accel_ff;
+  }
+  total_ff = Clamp(total_ff, -4.5f, 4.5f);
+  ball_total_ff_deg = total_ff;
+  return total_ff;
+}
+
+static void MotorServo(uint32_t now)
+{
+  float goal = ball_tilt_target_deg * calibration.motor_deg_per_beam_deg * (float)calibration.motor_to_ball_sign;
+  float change = goal - uncompensated_target;
+  if (fabsf(change) >= 0.05f) {
+    int32_t direction = change > 0.0f ? 1 : -1;
+    if (direction != backlash_direction) {
+      backlash_direction = direction;
+      backlash_offset = (float)direction * calibration.backlash_motor_deg * 0.5f;
+    }
+    uncompensated_target = goal;
+  }
+  float safe_limit = calibration.motor_limit_deg - 4.0f;
+  ball_motor_target_deg = Clamp(goal + backlash_offset, -safe_limit, safe_limit);
+
+  float error = ball_motor_target_deg - ball_motor_angle_deg;
+  if (fabsf(error) <= 0.65f) {
+    Stepper_EnableHold();
+    motor_monitor = 0U;
+    return;
+  }
+  int32_t direction = error > 0.0f ? 1 : -1;
+  if (direction != motor_direction || !motor_monitor) {
+    motor_direction = direction;
+    motor_monitor = 0U;
+    direction_motor = progress_motor = ball_motor_angle_deg;
+    motor_tick = now;
+  }
+  /* Current wiring: DIR=1 increases permanent-reference motor angle. */
+  Stepper_SetDirection(direction > 0 ? 1U : 0U);
+  float gain = Clamp(ball_motor_servo_gain, 10.0f, 100.0f);
+  uint32_t hz = (uint32_t)Clamp(fabsf(error) * gain, 140.0f, (float)calibration.max_step_hz);
+  Stepper_SetSpeed(hz);
+  Stepper_Start();
+  if (stepper_state != STEPPER_RUNNING) return;
+  if (!motor_monitor) {
+    motor_monitor = 1U;
+    motor_tick = now;
+    progress_motor = direction_motor = ball_motor_angle_deg;
+  }
+  if ((ball_motor_angle_deg - direction_motor) * (float)direction < -2.0f) {
+    Fail(BALL_WRONG_DIRECTION);
+    return;
+  }
+  if (fabsf(ball_motor_angle_deg - progress_motor) >= 0.09f) {
+    progress_motor = ball_motor_angle_deg;
+    motor_tick = now;
+  } else if (Age(now, motor_tick) >= 2000U) {
+    Fail(BALL_NO_MOTOR_PROGRESS);
+  }
+}
+
+void BallBeam_Task(uint32_t now)
+{
+  if (ball_request == 2U || ball_request == 3U) {
+    ball_request = 0U;
+    ResetToIdle();
+    return;
+  }
+  if (ball_request == 1U) {
+    BallBeam_Init(now);
+    return;
+  }
+  if (ball_stage == BALL_WAIT_CALIBRATION || ball_stage == BALL_STOPPED) return;
+
+  if (Age(now, ball_control_tick) < CONTROL_MS) return;
+  float dt = Clamp((float)Age(now, ball_control_tick) * 0.001f, 0.002f, 0.050f);
+  ball_control_tick = now;
+
+  CameraSample sample;
+  CameraSnapshot(&sample);
+
+  uint32_t cur_line_state = line_state;
+  if (cur_line_state == 1U && prev_line_state != 1U) {
+    /* RUN pressed: immediately latch current ball position & beam angle and arm launch FF. */
+    launch_armed = 1U;
+    launch_active = 0U;
+    finish_hold_active = 0U;
+    launch_start_tick = now;
+    LockAndActivate(&sample, now);
+  } else if ((cur_line_state == 0U && prev_line_state != 0U) ||
+             (cur_line_state == 2U && prev_line_state != 2U)) {
+    /* Manual stop or line fault: disable stepper immediately and persist trace to Flash. */
+    launch_armed = 0U;
+    launch_active = 0U;
+    finish_hold_active = 0U;
+    ResetToIdle();
+    SaveTraceToFlash(cur_line_state);
+  } else if (cur_line_state == 3U && prev_line_state != 3U) {
+    /* Lap finished cleanly at A: hold briefly to settle the ball, then auto-release stepper. */
+    launch_armed = 0U;
+    launch_active = 0U;
+    finish_hold_active = 1U;
+    finish_hold_tick = now;
+  }
+  prev_line_state = cur_line_state;
+
+  if (finish_hold_active && Age(now, finish_hold_tick) >= BALL_FINISH_RELEASE_MS) {
+    finish_hold_active = 0U;
+    ResetToIdle();
+    SaveTraceToFlash(3U);
+  }
+
+  float ff_tilt_deg = ComputeLaunchFeedforward(now, dt, cur_line_state);
+
+  if (ball_stage == BALL_FAULT) return;
+
+  if (ball_stage == BALL_IDLE) {
+    /* Power-up / standby: stepper stays completely free and motionless until RUN. */
+    Stepper_Stop();
+    (void)CheckEncoder(now, 0U);
+    UpdateCamera(&sample, now, 0U);
+    return;
+  }
+
+  /* Active mode (BALL_HOLD_TARGET): running the course or holding after lap finish. */
+  UpdateCamera(&sample, now, 1U);
+  if (!CheckEncoder(now, 1U)) return;
+  if (stepper_error) { Fail(BALL_DRIVE_ERROR); return; }
+
+  ball_reference_cm = Clamp(ball_locked_target_cm, -BALL_TARGET_LIMIT_CM, BALL_TARGET_LIMIT_CM);
+  ball_reference_velocity_cm_s = 0.0f;
+
+  float error = ball_reference_cm - ball_position_cm;
+  if (cur_line_state == 1U && ball_vision_lost == BALL_VISION_OK) {
+    float abs_err = fabsf(error);
+    if (abs_err > ball_max_abs_err_cm) ball_max_abs_err_cm = abs_err;
+  }
+
+  float beam_lim = Clamp(fabsf(ball_beam_limit_deg), 1.0f, 9.2f);
+  float beam_slew = Clamp(fabsf(ball_beam_slew_deg_s), 15.0f, 140.0f);
+  float raw_tilt;
+
+  if (ball_vision_lost == BALL_VISION_LOST_RIGHT || ball_vision_lost == BALL_VISION_LOST_LEFT) {
+    /* Ball is pinned/stuck at far right (+13 cm) or far left (-13 cm):
+     * never relax below prior same-side tilt, ramp strongly up to 8.5 deg,
+     * and never let opposite-sign acceleration FF weaken the rescue tilt. */
+    float base_rescue = Clamp(fabsf(ball_loss_rescue_tilt_deg), 0.5f, beam_lim);
+    float max_rescue = Clamp(fabsf(ball_loss_rescue_max_deg), base_rescue, beam_lim);
+    float lost_s = (float)ball_lost_ms * 0.001f;
+    float rescue = Clamp(base_rescue + 3.5f * lost_s, base_rescue, max_rescue);
+    if (ball_vision_lost == BALL_VISION_LOST_RIGHT) {
+      float hold_prior = (ball_tilt_target_deg < 0.0f) ? -ball_tilt_target_deg : 0.0f;
+      if (hold_prior > rescue) rescue = Clamp(hold_prior, base_rescue, max_rescue);
+      float boost = (ff_tilt_deg < 0.0f) ? ff_tilt_deg * 0.5f : 0.0f;
+      raw_tilt = -rescue + boost;
+    } else {
+      float hold_prior = (ball_tilt_target_deg > 0.0f) ? ball_tilt_target_deg : 0.0f;
+      if (hold_prior > rescue) rescue = Clamp(hold_prior, base_rescue, max_rescue);
+      float boost = (ff_tilt_deg > 0.0f) ? ff_tilt_deg * 0.5f : 0.0f;
+      raw_tilt = +rescue + boost;
+    }
+    ball_integral_cm_s2 *= Clamp(1.0f - 6.0f * dt, 0.0f, 1.0f);
+  } else {
+    float kp = Clamp(ball_kp, 0.5f, 6.0f);
+    float kv = Clamp(ball_kv, 1.0f, 12.0f);
+    float vlim = Clamp(ball_vel_limit_cm_s, 4.0f, 30.0f);
+    float requested_velocity = kp * error;
+    float velocity = Clamp(requested_velocity, -vlim, vlim);
+    float velocity_error = velocity - ball_velocity_cm_s;
+
+    float ki = Clamp(ball_ki_dist, 0.0f, 30.0f);
+    float ki_lim = Clamp(ball_ki_limit_cm_s2, 0.0f, 40.0f);
+    if (ball_vision_lost != BALL_VISION_OK || fabsf(ff_tilt_deg) > 0.25f ||
+        (ball_integral_cm_s2 * error < -0.05f) || fabsf(ball_velocity_cm_s) > 1.2f) {
+      ball_integral_cm_s2 *= Clamp(1.0f - 10.0f * dt, 0.0f, 1.0f);
+    } else if (fabsf(error) > 0.20f) {
+      ball_integral_cm_s2 = Clamp(ball_integral_cm_s2 + ki * error * dt, -ki_lim, ki_lim);
+    } else {
+      ball_integral_cm_s2 *= Clamp(1.0f - 4.0f * dt, 0.0f, 1.0f);
+    }
+
+    float acceleration = kv * velocity_error + ball_integral_cm_s2;
+    float feedback_tilt = acceleration * (RAD_TO_DEG / BALL_K_CM_S2_RAD);
+    raw_tilt = feedback_tilt + ff_tilt_deg;
+  }
+
+  float desired = Clamp(raw_tilt, -beam_lim, beam_lim);
+  float next = Clamp(desired, ball_tilt_target_deg - beam_slew * dt,
+                     ball_tilt_target_deg + beam_slew * dt);
+  ball_tilt_target_deg = next;
+  MotorServo(now);
+
+  if (ball_trace_count < BALL_TRACE_CAPACITY && Age(now, trace_sample_tick) >= BALL_TRACE_PERIOD_MS) {
+    trace_sample_tick = now;
+    BallTraceSample *ts = &ball_trace[ball_trace_count];
+    ts->t_ms = Age(now, trace_start_tick);
+    ts->pos_cm = ball_position_cm;
+    ts->vel_cm_s = ball_velocity_cm_s;
+    ts->ref_cm = ball_reference_cm;
+    ts->tilt_cmd_deg = ball_tilt_target_deg;
+    ts->beam_actual_deg = ball_motor_angle_deg /
+        (calibration.motor_deg_per_beam_deg * (float)calibration.motor_to_ball_sign);
+    ts->wheel_l_cps = wheel_left_counts_per_second;
+    ts->wheel_r_cps = wheel_right_counts_per_second;
+    ts->stepper_hz = (uint16_t)stepper_actual_hz;
+    ts->vision_lost = (uint8_t)ball_vision_lost;
+    ts->vision_valid = (uint8_t)vision_valid;
+    ball_trace_count++;
+  }
+}

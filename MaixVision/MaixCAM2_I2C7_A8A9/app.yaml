@@ -1,0 +1,19 @@
+id: new_i2c
+name: new_i2c
+name[zh]: 混合钢珠位置
+version: 1.2.1
+icon: app.png
+author: Yude Kuang
+desc: Low-latency NPU and CPU hybrid steel-ball tracking over I2C7 (A8/A9).
+desc[zh]: 使用 NPU YOLO、模板跟踪和亮度自适应识别钢珠，经 2.54mm 排针 I2C7(A8/A9) 发送。
+files:
+  - models\yolo26_all_maixcam2_yolo26_640_160\yolo26_all_npu.axmodel
+  - models\yolo26_all_maixcam2_yolo26_640_160\yolo26_all_vnpu.axmodel
+  - models\yolo26_all_maixcam2_yolo26_640_160\yolo26_all.mud
+  - app.yaml
+  - ball_position.py
+  - hybrid_tracker.py
+  - i2c_link_probe.py
+  - main.py
+  - README.md
+  - web_recording.py

@@ -1,0 +1,35 @@
+{
+    "version": "2.0.0",
+    "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+            "PATH": "C:/Users/Keshe/AppData/Local/stm32cube/bundles/gnu-tools-for-stm32/14.3.1+st.2/bin;C:/Users/Keshe/AppData/Local/stm32cube/bundles/ninja/1.13.2+st.1/bin;C:/Users/Keshe/AppData/Local/stm32cube/bundles/cmake/4.4.0+st.1/bin;${env:PATH}"
+        }
+    },
+    "tasks": [
+        {
+            "label": "STM32: Configure Debug",
+            "type": "process",
+            "command": "C:/Users/Keshe/AppData/Local/stm32cube/bundles/cmake/4.4.0+st.1/bin/cmake.exe",
+            "args": ["--preset", "Debug", "-DCMAKE_COMMAND=C:/Users/Keshe/AppData/Local/stm32cube/bundles/cmake/4.4.0+st.1/bin/cmake.exe"],
+            "problemMatcher": []
+        },
+        {
+            "label": "STM32: Build Debug",
+            "type": "process",
+            "command": "C:/Users/Keshe/AppData/Local/stm32cube/bundles/cmake/4.4.0+st.1/bin/cmake.exe",
+            "args": ["--build", "--preset", "Debug"],
+            "dependsOn": "STM32: Configure Debug",
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "STM32: Flash and run (no debugger)",
+            "type": "process",
+            "command": "C:/Users/Keshe/AppData/Local/stm32cube/bundles/programmer/2.23.0/bin/STM32_Programmer_CLI.exe",
+            "args": ["-c", "port=SWD", "-w", "${workspaceFolder}/build/Debug/Followline.elf", "-v", "-rst"],
+            "dependsOn": "STM32: Build Debug",
+            "problemMatcher": [],
+            "presentation": {"reveal": "always", "panel": "dedicated"}
+        }
+    ]
+}
