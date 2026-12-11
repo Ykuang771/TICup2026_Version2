@@ -1,0 +1,33 @@
+{
+  "prolonged_dropout_rescue": {
+    "target_cm": -4.0,
+    "lost_side_upgraded": 1,
+    "rescue_peak_neg_tilt_deg": -11.5,
+    "line_state_end": 1,
+    "ball_stage_end": 5,
+    "ball_error": 0,
+    "vision_lost_end": 0,
+    "vision_lost_events": 2,
+    "final_pos_cm": -3.843,
+    "final_err_cm": 0.157
+  },
+  "i2c_offline_recovery": {
+    "line_state": 1,
+    "ball_stage": 5,
+    "ball_error": 0,
+    "vision_lost_end": 0,
+    "final_err_cm": 0.002
+  },
+  "full_lap": {
+    "line_state": 3,
+    "line_fault": 0,
+    "ball_error": 0,
+    "stepper_driver_enabled": 0,
+    "lap_ms": 25339,
+    "max_err_cm": 0.912,
+    "firmware_max_abs_err_cm": 0.912,
+    "max_tilt_deg": 6.11,
+    "trace_saved_ok": 1,
+    "trace_count": 373
+  }
+}
