@@ -25,6 +25,7 @@ static uint32_t start_wait_ms;
 static uint32_t control_tick;
 static uint32_t encoder_tick;
 static uint32_t command_hz;
+static uint32_t accel_hz_per_s = STEPPER_ACCEL_HZ_PER_S;
 static uint32_t ramp_fraction_millihz;
 static uint16_t previous_encoder;
 
@@ -175,6 +176,13 @@ void Stepper_SetDirection(uint32_t direction)
   stepper_direction = direction;
 }
 
+void Stepper_SetAcceleration(uint32_t hz_per_s)
+{
+  if (hz_per_s < STEPPER_ACCEL_HZ_PER_S) hz_per_s = STEPPER_ACCEL_HZ_PER_S;
+  if (hz_per_s > STEPPER_MAX_ACCEL_HZ_PER_S) hz_per_s = STEPPER_MAX_ACCEL_HZ_PER_S;
+  accel_hz_per_s = hz_per_s;
+}
+
 void Stepper_ClearFault(void)
 {
   /* An encoder initialization failure requires reset/reinitialization. */
@@ -274,7 +282,7 @@ void Stepper_Task(void)
       if (elapsed > 100U) elapsed = 100U;
       /* Keep fractions: at 50 Hz/s, a 10 ms interval is only 0.5 Hz.
          Discarding this remainder would leave the motor at the start speed. */
-      ramp_fraction_millihz += STEPPER_ACCEL_HZ_PER_S * elapsed;
+      ramp_fraction_millihz += accel_hz_per_s * elapsed;
       increment = ramp_fraction_millihz / 1000U;
       ramp_fraction_millihz %= 1000U;
       next_hz = command_hz;

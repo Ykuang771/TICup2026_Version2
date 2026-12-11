@@ -12,6 +12,7 @@
 #define LAUNCH_PRELOAD_PWM 130U
 #define LAUNCH_BASE_STEP 3U
 #define LAUNCH_STEER_STEP 20U
+#define RACE_LAUNCH_RUNUP_PWM 310U
 #define RACE_TRACK_MAX_PWM 400U
 #define RACE_ACCEL_STEP 10U
 #define STRAIGHT_ACCEL_STEP 10U
@@ -28,8 +29,13 @@
 /* Lap length (2 * 1.5 m + 2 * pi * 0.5 m) divided by the 1.5 m A-B straight. */
 #define LAP_TO_FIRST_STRAIGHT_PERMILLE 4094U
 /* Clockwise: B at 244, C at 500, D at 744. The D-A segment is a bend. */
+#define FIRST_BEND_PERMILLE 244U
 #define SECOND_STRAIGHT_START_PERMILLE 520U
-#define SECOND_STRAIGHT_END_PERMILLE 720U
+#define SECOND_STRAIGHT_FULL_PWM_PERMILLE 555U
+#define SECOND_BEND_PERMILLE 744U
+#define CURVE_ENTRY_SETTLE_PERMILLE 10U
+#define CURVE_LEAD_MIN_PERMILLE 20U
+#define CURVE_LEAD_MAX_PERMILLE 80U
 #define MEASURED_APPROACH_PERMILLE 940U
 #define ESTIMATED_APPROACH_PERMILLE 920U
 #define MEASURED_A_ARM_PERMILLE 900U
@@ -56,6 +62,7 @@ enum { RACE_IDLE, RACE_LEAVE_A, RACE_TRACK, RACE_APPROACH,
        RACE_OFFSET, RACE_BRAKE, RACE_DONE };
 
 volatile uint32_t line_command, line_state, line_fault;
+volatile uint32_t line_bench_mode, line_bench_active;
 volatile uint32_t line_calibrated = 1U, line_black_level = 1U, line_reverse_order;
 volatile uint32_t line_learn_black = 0U;
 volatile uint32_t line_mask, line_active_count, line_frame_count;
@@ -68,8 +75,9 @@ volatile uint32_t line_race_enabled = 1U, line_race_phase, line_race_elapsed_ms;
 volatile uint32_t line_race_lap_ms;
 volatile uint32_t line_race_lap_reference_counts = LINE_RACE_LAP_REFERENCE_COUNTS;
 volatile uint32_t line_race_min_lap_ms = 14000U, line_race_stop_offset_counts;
-volatile uint32_t line_race_fast_pwm = 330U, line_race_curve_pwm = 310U;
-volatile uint32_t line_race_return_curve_pwm = 290U;
+volatile uint32_t line_race_fast_pwm = 330U, line_race_curve_pwm = 215U;
+volatile uint32_t line_race_return_curve_pwm = 205U;
+volatile uint32_t line_race_curve_lead_permille = 55U;
 volatile uint32_t line_race_first_pwm = 320U;
 volatile uint32_t line_race_finish_pwm = 240U;
 volatile uint32_t line_race_a_mask, line_race_a_ms, line_race_a_armed;
@@ -112,6 +120,7 @@ static void stop(uint32_t fault)
   line_left_target = line_right_target = 0U;
   line_correction = 0;
   line_fault = fault;
+  line_bench_active = 0U;
   line_state = fault ? 2U : 0U;
   bad_kind = have_error = 0U;
   racing = 0U;
@@ -134,6 +143,42 @@ static uint32_t race_track_base(uint32_t preferred, uint32_t limit,
   if (offset >= RACE_ERROR_SLOW_X1000) return fallback;
   return fallback + (preferred - fallback) * (RACE_ERROR_SLOW_X1000 - offset) /
                     (RACE_ERROR_SLOW_X1000 - fast_error);
+}
+
+static uint32_t race_ramp_pwm(uint32_t from, uint32_t to, uint32_t progress,
+                              uint32_t start, uint32_t end)
+{
+  if (progress <= start) return from;
+  if (progress >= end) return to;
+  return (from * (end - progress) + to * (progress - start)) / (end - start);
+}
+
+static uint32_t race_section_pwm(uint32_t progress, uint32_t reference, uint32_t elapsed,
+                                 uint32_t count, int32_t error, uint32_t *straight_boost)
+{
+  uint32_t lead = line_race_curve_lead_permille;
+  uint32_t first_straight = reference == 0U ?
+      elapsed < FIRST_STRAIGHT_COLD_BOOST_MS && first_bend_ms == 0U :
+      progress >= 20U && progress < FIRST_BEND_PERMILLE - CURVE_ENTRY_SETTLE_PERMILLE;
+  *straight_boost = first_straight && count > 0U && count <= 3U &&
+                    magnitude(error) <= STRAIGHT_ERROR_FAST_X1000;
+  uint32_t straight_pwm = *straight_boost ? line_race_first_pwm : line_race_fast_pwm;
+  uint32_t first_curve_pwm = line_race_curve_pwm;
+  if (reference == 0U) return first_straight ? straight_pwm : first_curve_pwm;
+
+  if (progress < 20U) return RACE_LAUNCH_RUNUP_PWM;
+  if (progress < FIRST_BEND_PERMILLE)
+    return race_ramp_pwm(straight_pwm, first_curve_pwm, progress,
+                         FIRST_BEND_PERMILLE - lead, FIRST_BEND_PERMILLE - CURVE_ENTRY_SETTLE_PERMILLE);
+
+  /* A rough first-curve estimate is enough for approach, but cannot safely
+   * identify the second straight. Keep the lower speed until the lap is known. */
+  if (lap_reference == 0U || progress <= SECOND_STRAIGHT_START_PERMILLE) return first_curve_pwm;
+  if (progress < SECOND_STRAIGHT_FULL_PWM_PERMILLE)
+    return race_ramp_pwm(first_curve_pwm, line_race_fast_pwm, progress,
+                         SECOND_STRAIGHT_START_PERMILLE, SECOND_STRAIGHT_FULL_PWM_PERMILLE);
+  return race_ramp_pwm(line_race_fast_pwm, line_race_return_curve_pwm, progress,
+                       SECOND_BEND_PERMILLE - lead, SECOND_BEND_PERMILLE - CURVE_ENTRY_SETTLE_PERMILLE);
 }
 
 static uint32_t race_distance(void)
@@ -294,27 +339,17 @@ static uint32_t race_update(uint32_t now, uint32_t mask, uint32_t count,
     }
     else
     {
-      uint32_t first_straight = progress >= 20U && progress <= 220U;
-      /* Without distance, use the fast profile only in the early A-B window. */
-      if (reference == 0U)
-        first_straight = elapsed < FIRST_STRAIGHT_COLD_BOOST_MS && first_bend_ms == 0U;
-      /* A rough B estimate is enough for approach, but can extend C-D into D-A. */
-      uint32_t second_straight = lap_reference != 0U && progress >= SECOND_STRAIGHT_START_PERMILLE &&
-                                 progress <= SECOND_STRAIGHT_END_PERMILLE;
-      uint32_t straight = first_straight || second_straight;
-      *straight_boost = first_straight && count > 0U && count <= 3U &&
-                        magnitude(*error) <= STRAIGHT_ERROR_FAST_X1000;
-      uint32_t return_curve = lap_reference != 0U && progress > SECOND_STRAIGHT_END_PERMILLE;
-      uint32_t curve_pwm = return_curve ? line_race_return_curve_pwm : line_race_curve_pwm;
-      uint32_t preferred = straight ? line_race_fast_pwm : curve_pwm;
-      if (*straight_boost) preferred = line_race_first_pwm;
+      uint32_t preferred = race_section_pwm(progress, reference, elapsed, count, *error, straight_boost);
       uint32_t limit = *straight_boost ? WHEEL_DRIVE_MAX_PWM : RACE_TRACK_MAX_PWM;
       uint32_t fast_error = *straight_boost ? STRAIGHT_ERROR_FAST_X1000 : RACE_ERROR_FAST_X1000;
       *base = race_track_base(preferred, limit, fast_error, *error);
     }
   }
+  uint32_t finish_pwm = line_race_finish_pwm;
+  uint32_t return_pwm = lap_reference != 0U ? line_race_return_curve_pwm : line_race_curve_pwm;
+  if (finish_pwm > return_pwm) finish_pwm = return_pwm;
   if (line_race_phase == RACE_APPROACH || line_race_phase == RACE_OFFSET)
-    *base = line_race_finish_pwm;
+    *base = finish_pwm;
 
   uint32_t measured_a_window = calibrated_brake_at != 0U ?
       line_race_progress_counts >= calibrated_a_arm_at : progress >= MEASURED_A_ARM_PERMILLE;
@@ -324,7 +359,7 @@ static uint32_t race_update(uint32_t now, uint32_t mask, uint32_t count,
        reference == 0U || progress >= ESTIMATED_A_ARM_PERMILLE ||
        elapsed >= COLD_APPROACH_FALLBACK_MS);
   /* An early bar candidate should request approach speed while it is confirmed. */
-  if (line_race_a_armed && wide) *base = line_race_finish_pwm;
+  if (line_race_a_armed && wide && *base > finish_pwm) *base = finish_pwm;
   if (new_frame && line_race_a_armed && wide)
   {
     if (a_frames++ == 0U)
@@ -348,7 +383,7 @@ static uint32_t race_update(uint32_t now, uint32_t mask, uint32_t count,
       line_race_last_lap_counts = a_first_counts;
       line_race_phase = RACE_OFFSET;
       line_race_a_armed = 0U;
-      *base = line_race_finish_pwm;
+      *base = finish_pwm;
     }
   }
   else if (new_frame) a_frames = 0U;
@@ -412,13 +447,31 @@ void LineFollow_Task(void)
   if (pressed(&mode_key, KEY_MODE_GPIO_Port, KEY_MODE_Pin, now) && line_state == 1U)
     command = 2U;
 
+  if (command == 2U || command == 4U) { stop(0U); return; }
+  if (command == 1U && line_state != 1U && line_bench_mode == 1U)
+  {
+    stop(0U);
+    race_start_tick = now;
+    line_race_elapsed_ms = line_race_lap_ms = 0U;
+    line_bench_active = 1U;
+    line_state = 1U;
+  }
+  if (line_bench_active)
+  {
+    line_race_elapsed_ms = now - race_start_tick;
+    return;
+  }
+
   uint32_t fresh = gray_scan_count != 0U && (now - gray_frame_tick) <= STALE_MS;
   if (line_black_level > 1U || line_learn_black > 1U || line_reverse_order > 1U || line_base_pwm == 0U ||
       line_base_pwm > line_max_pwm || line_max_pwm > 500U || line_kp > 100U || line_kd > 100U)
   { stop(5U); return; }
   if (line_race_enabled > 1U || ((line_race_enabled || racing) &&
       (line_race_finish_pwm == 0U || line_race_fast_pwm == 0U || line_race_curve_pwm == 0U ||
+       line_race_fast_pwm > RACE_TRACK_MAX_PWM || line_race_curve_pwm > RACE_TRACK_MAX_PWM ||
        line_race_return_curve_pwm == 0U || line_race_return_curve_pwm > RACE_TRACK_MAX_PWM ||
+       line_race_curve_lead_permille < CURVE_LEAD_MIN_PERMILLE ||
+       line_race_curve_lead_permille > CURVE_LEAD_MAX_PERMILLE ||
        line_race_first_pwm == 0U || line_race_first_pwm > WHEEL_DRIVE_MAX_PWM ||
        line_race_min_lap_ms < 2000U || line_race_min_lap_ms >= RACE_TIMEOUT_MS)))
   { stop(5U); return; }
@@ -440,7 +493,6 @@ void LineFollow_Task(void)
   uint32_t wide = count >= 4U && (mask & 0x18U) != 0U;
   if (count > 0U && count < 8U) line_error_x1000 = sum * 1000 / (int32_t)count;
 
-  if (command == 2U || command == 4U) { stop(0U); return; }
   if (command == 1U && line_state != 1U)
   {
     if (!fresh) { stop(2U); return; }

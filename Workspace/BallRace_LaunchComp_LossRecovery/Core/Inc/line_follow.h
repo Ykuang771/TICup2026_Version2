@@ -8,6 +8,8 @@
  * 12=passed the measured finish window without confirming A.
  */
 extern volatile uint32_t line_command, line_state, line_fault;
+/* Set in idle before RUN. The mode is latched until stop. */
+extern volatile uint32_t line_bench_mode, line_bench_active;
 extern volatile uint32_t line_calibrated, line_black_level, line_reverse_order;
 /* 0=MODE learns white (default), 1=MODE learns black. Target remains black. */
 extern volatile uint32_t line_learn_black;
@@ -20,6 +22,7 @@ extern volatile uint32_t line_race_lap_ms, line_race_lap_reference_counts;
 extern volatile uint32_t line_race_min_lap_ms, line_race_stop_offset_counts;
 extern volatile uint32_t line_race_fast_pwm, line_race_curve_pwm, line_race_finish_pwm;
 extern volatile uint32_t line_race_return_curve_pwm;
+extern volatile uint32_t line_race_curve_lead_permille;
 extern volatile uint32_t line_race_first_pwm;
 extern volatile uint32_t line_race_a_mask, line_race_a_ms, line_race_a_armed;
 extern volatile uint32_t line_race_progress_counts, line_race_progress_permille;

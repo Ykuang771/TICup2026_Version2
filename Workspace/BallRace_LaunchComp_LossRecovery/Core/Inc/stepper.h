@@ -14,6 +14,7 @@
 #define STEPPER_DEFAULT_HZ         100U
 #define STEPPER_START_HZ           140U
 #define STEPPER_ACCEL_HZ_PER_S     3600U
+#define STEPPER_MAX_ACCEL_HZ_PER_S 6000U
 #define STEPPER_ENABLE_WAIT_MS     60U
 #define STEPPER_HELD_DIR_WAIT_MS   2U
 #define STEPPER_USE_LIMITS         0U  /* PG3/PG4 are not wired on the carrier. */
@@ -47,6 +48,7 @@ void Stepper_Hold(void);  /* Stop pulses, keeping an already enabled driver on. 
 void Stepper_EnableHold(void); /* Energize at the current angle without STEP. */
 int64_t Stepper_ReadEncoder(void); /* Fresh signed cumulative raw count. */
 void Stepper_SetSpeed(uint32_t pulse_hz);  /* 0 stops; otherwise 20..2000 Hz. */
+void Stepper_SetAcceleration(uint32_t hz_per_s);
 void Stepper_SetDirection(uint32_t direction); /* A change stops motion. */
 void Stepper_ClearFault(void);
 void Stepper_EmergencyStop(void); /* Also safe before Stepper_Init(). */

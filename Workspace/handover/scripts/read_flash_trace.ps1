@@ -1,15 +1,18 @@
 param(
   [string]$InputBin = "",
   [string]$OutBin = "$PSScriptRoot\..\traces\latest_flash_trace.bin",
-  [int]$Step = 1
+  [int]$Step = 1,
+  [string]$CliPath = 'D:\STM32CubeIDE_1.19.0\STM32CubeIDE\plugins\com.st.stm32cube.ide.mcu.externaltools.cubeprogrammer.win32_2.2.500.202603051304\tools\bin\STM32_Programmer_CLI.exe'
 )
 
-$cli = 'D:\STM32CubeIDE_1.19.0\STM32CubeIDE\plugins\com.st.stm32cube.ide.mcu.externaltools.cubeprogrammer.win32_2.2.500.202603051304\tools\bin\STM32_Programmer_CLI.exe'
-
 if ([string]::IsNullOrWhiteSpace($InputBin)) {
+  if (-not (Test-Path -LiteralPath $CliPath -PathType Leaf)) {
+    Write-Error "STM32_Programmer_CLI.exe not found. Pass the installed path with -CliPath."
+    exit 1
+  }
   $dir = Split-Path -Parent $OutBin
   if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-  & $cli -c port=SWD mode=HOTPLUG -u 0x080E0000 14448 $OutBin
+  & $CliPath -c port=SWD mode=HOTPLUG -u 0x080E0000 14448 $OutBin
   if ($LASTEXITCODE -ne 0) { Write-Error "Failed to upload Flash trace via ST-Link."; exit $LASTEXITCODE }
   $InputBin = $OutBin
 }

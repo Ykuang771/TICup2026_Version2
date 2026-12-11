@@ -9,7 +9,7 @@
 #define BALL_MOTOR_DEG_PER_BEAM_DEG     19.0f
 #define BALL_BACKLASH_MOTOR_DEG         0.0f
 #define BALL_MOTOR_LIMIT_DEG            260.0f
-#define BALL_MAX_STEP_HZ                1000U
+#define BALL_MAX_STEP_HZ                1250U
 #define BALL_LEVEL_MOTOR_OFFSET_DEG     53.00f
 #define BALL_CAMERA_ZERO_OFFSET_CM      0.0f
 
@@ -52,10 +52,13 @@ extern volatile float ball_locked_target_cm, ball_level_offset_deg;
 extern volatile uint32_t ball_vision_lost, ball_lost_ms, ball_vision_lost_events;
 extern volatile float ball_last_valid_cm, ball_max_abs_err_cm;
 
-/* Tunable low-latency PD gains (from verified BallHold_ManualAccelTest). */
+/* Tunable position, velocity and actuator feedback. */
 extern volatile float ball_kp, ball_kv, ball_vel_limit_cm_s;
 extern volatile float ball_ki_dist, ball_ki_limit_cm_s2;
 extern volatile float ball_beam_limit_deg, ball_beam_slew_deg_s, ball_motor_servo_gain;
+extern volatile float ball_near_tilt_deg, ball_brake_lead_s, ball_motor_restart_deg;
+extern volatile float ball_fast_slew_deg_s;
+extern volatile uint32_t ball_fast_step_hz;
 
 /* Tunable launch feedforward parameters (read/write via ST-Link). */
 extern volatile uint32_t ball_launch_comp_enable;
