@@ -3,7 +3,7 @@ param(
   [Parameter(Mandatory = $true)][string]$Name,
   [double]$Value,
   [string]$MapPath = "$PSScriptRoot\..\build\Debug\Followline.map",
-  [ValidateSet(2026120419, 2026120420, 2026120421, 2026120422, 2026121103, 2026121104, 2026121105)][uint32]$FirmwareVersion = 2026121105
+  [ValidateSet(2026120419, 2026120420, 2026120421, 2026120422, 2026121103, 2026121104, 2026121105, 2026121106)][uint32]$FirmwareVersion = 2026121106
 )
 
 $ErrorActionPreference = 'Stop'

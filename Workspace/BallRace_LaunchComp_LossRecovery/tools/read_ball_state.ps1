@@ -1,7 +1,7 @@
 param(
   [Parameter(Mandatory = $true)][string]$CliPath,
   [string]$MapPath = "$PSScriptRoot\..\build\Debug\Followline.map",
-  [ValidateSet(2026121103, 2026121104, 2026121105)][uint32]$FirmwareVersion = 2026121105
+  [ValidateSet(2026121103, 2026121104, 2026121105, 2026121106)][uint32]$FirmwareVersion = 2026121106
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,6 +20,7 @@ $symbols = [ordered]@{
   ball_error = 'u32'
   absolute_record_valid = 'u32'
   absolute_signal_valid = 'u32'
+  absolute_relative_deg = 'f32'
   ball_encoder_waiting = 'u32'
   ball_encoder_pause_events = 'u32'
   ball_reference_cm = 'f32'
@@ -32,7 +33,14 @@ $symbols = [ordered]@{
   stepper_state = 'u32'
   stepper_error = 'u32'
   stepper_driver_enabled = 'u32'
+  stepper_direction = 'u32'
   stepper_actual_hz = 'u32'
+}
+if ($FirmwareVersion -eq 2026121106) {
+  $symbols['ball_jog_state'] = 'u32'
+  $symbols['ball_jog_elapsed_ms'] = 'u32'
+  $symbols['ball_jog_peak_hz'] = 'u32'
+  $symbols['ball_jog_delta_deg'] = 'f32'
 }
 
 $addresses = @{}

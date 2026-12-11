@@ -37,6 +37,8 @@ extern volatile uint32_t stepper_firmware_version;
 #define BALL_POSITION_BAND_CM   0.15f
 #define BALL_MOTOR_STOP_DEG     0.65f
 #define BALL_NORMAL_STEP_HZ     1000U
+#define BALL_JOG_MAX_MS          650U
+#define BALL_JOG_TRAVEL_DEG      10.0f /* Motor shaft degrees from jog start. */
 
 volatile uint32_t ball_stage, ball_error, ball_request;
 volatile float ball_position_cm, ball_velocity_cm_s;
@@ -46,6 +48,14 @@ volatile float ball_motor_angle_deg, ball_integral_cm_s2;
 
 volatile uint32_t ball_target_locked, ball_has_valid_sample;
 volatile uint32_t ball_encoder_waiting, ball_encoder_pause_events;
+/* ST-Link bench jog request: +1 / -1 for DIR high / low, 2 to cancel. */
+volatile int32_t ball_jog_request;
+enum { JOG_IDLE, JOG_RUNNING, JOG_TIMED_OUT, JOG_TRAVEL_REACHED, JOG_INTERLOCK, JOG_CANCELLED };
+volatile uint32_t ball_jog_state, ball_jog_elapsed_ms, ball_jog_peak_hz;
+volatile float ball_jog_delta_deg;
+static int32_t last_jog_request;
+static uint32_t jog_start_tick;
+static float jog_start_angle;
 volatile float ball_locked_target_cm;
 volatile float ball_level_offset_deg = BALL_LEVEL_MOTOR_OFFSET_DEG;
 volatile uint32_t ball_vision_lost, ball_lost_ms, ball_vision_lost_events;
@@ -145,6 +155,47 @@ static float WrapDeg180(float deg)
 static uint32_t Age(uint32_t now, uint32_t then)
 {
   return (uint32_t)(then - now) <= 1U ? 0U : now - then;
+}
+
+static uint32_t BenchJog(uint32_t now)
+{
+  /* Leave the command word intact so CubeProgrammer can verify its write. */
+  int32_t raw_request = ball_jog_request;
+  int32_t request = raw_request != last_jog_request ? raw_request : 0;
+  last_jog_request = raw_request;
+  if (request == 0 && ball_jog_state != JOG_RUNNING) return 0U;
+
+  uint32_t ready = line_bench_mode == 1U && line_state == 0U &&
+      ball_stage == BALL_IDLE && absolute_record_valid && absolute_signal_valid &&
+      !stepper_error && isfinite(absolute_relative_deg);
+  if (ball_jog_state == JOG_RUNNING) {
+    if (stepper_actual_hz > ball_jog_peak_hz) ball_jog_peak_hz = stepper_actual_hz;
+    ball_jog_elapsed_ms = Age(now, jog_start_tick);
+    if (absolute_signal_valid && isfinite(absolute_relative_deg)) {
+      ball_jog_delta_deg = WrapDeg180(absolute_relative_deg - jog_start_angle);
+    }
+    if (request != 0) ball_jog_state = JOG_CANCELLED;
+    else if (!ready) ball_jog_state = JOG_INTERLOCK;
+    else if (fabsf(ball_jog_delta_deg) >= BALL_JOG_TRAVEL_DEG) ball_jog_state = JOG_TRAVEL_REACHED;
+    else if (ball_jog_elapsed_ms >= BALL_JOG_MAX_MS) ball_jog_state = JOG_TIMED_OUT;
+    if (ball_jog_state != JOG_RUNNING) Stepper_Stop();
+    return 1U;
+  }
+
+  if (!ready || stepper_state != STEPPER_STOPPED || stepper_driver_enabled ||
+      (request != 1 && request != -1)) {
+    ball_jog_state = request == 2 ? JOG_CANCELLED : JOG_INTERLOCK;
+    return 0U;
+  }
+  jog_start_angle = absolute_relative_deg;
+  jog_start_tick = now;
+  ball_jog_elapsed_ms = ball_jog_peak_hz = 0U;
+  ball_jog_delta_deg = 0.0f;
+  ball_jog_state = JOG_RUNNING;
+  Stepper_SetDirection(request > 0 ? 1U : 0U);
+  Stepper_SetSpeed(STEPPER_START_HZ);
+  Stepper_Start();
+  return 1U;
 }
 
 static void Fail(uint32_t reason)
@@ -841,6 +892,7 @@ static void RecordTraceSample(uint32_t now, uint32_t fresh_ball)
 
 void BallBeam_Task(uint32_t now)
 {
+  if (BenchJog(now)) return;
   if (ball_request == 2U || ball_request == 3U) {
     ball_request = 0U;
     ResetToIdle();
