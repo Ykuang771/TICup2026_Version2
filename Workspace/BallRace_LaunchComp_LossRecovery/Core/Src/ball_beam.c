@@ -20,6 +20,11 @@ extern volatile uint32_t stepper_firmware_version;
 #define BALL_FRAME_HOLD_MS       80U
 #define BALL_CENTER_COAST_MS    200U
 #define BALL_CONTROL_FRESH_MS   100U
+#define BALL_RECAPTURE_FRAMES     3U
+#define BALL_RECAPTURE_TRAVEL_CM 1.0f
+#define BALL_RECAPTURE_MAX_MS    650U
+#define BALL_RECAPTURE_FADE_MS   180U
+#define BALL_RECAPTURE_RETAIN    0.90f
 #define BALL_FINISH_RELEASE_MS  800U
 #define BALL_K_CM_S2_RAD        950.0f /* Calibrated from live acceleration traces. */
 #define GRAVITY_CM_S2           980.0f
@@ -54,7 +59,7 @@ volatile float ball_beam_slew_deg_s = 50.0f;
 volatile float ball_fast_slew_deg_s = 85.0f;
 volatile uint32_t ball_fast_step_hz = BALL_MAX_STEP_HZ;
 volatile float ball_near_tilt_deg = 1.8f;
-volatile float ball_brake_lead_s = 0.18f;
+volatile float ball_brake_lead_s = 0.22f;
 volatile float ball_motor_servo_gain = 46.0f;
 volatile float ball_motor_restart_deg = 1.3f;
 
@@ -92,6 +97,12 @@ typedef struct {
   uint32_t count, online, valid, quality, camera_tick, received_tick;
   int32_t position;
 } CameraSample;
+
+enum { RECAPTURE_WAIT, RECAPTURE_CONFIRM, RECAPTURE_FADE };
+static struct {
+  uint32_t side, phase, phase_tick, frame, good_frames;
+  float held_deg, start_cm;
+} rescue_handoff;
 
 static BallBeamCalibration calibration;
 static uint32_t ball_control_tick;
@@ -219,6 +230,7 @@ static void SaveTraceToFlash(uint32_t end_line_state)
 static void ResetToIdle(void)
 {
   Stepper_Stop();
+  memset(&rescue_handoff, 0, sizeof(rescue_handoff));
   if (ball_stage == BALL_WAIT_CALIBRATION) return;
   ball_error = BALL_OK;
   ball_stage = BALL_IDLE;
@@ -303,6 +315,7 @@ static void LockAndActivate(const CameraSample *s, uint32_t now)
   motor_monitor = 0U;
   ball_trace_count = 0U;
   ball_trace_saved_ok = 0U;
+  memset(&rescue_handoff, 0, sizeof(rescue_handoff));
   trace_dirty = 1U;
   trace_start_tick = now;
   trace_sample_tick = now;
@@ -333,6 +346,7 @@ void BallBeam_Init(uint32_t now)
   ball_launch_ff_deg = ball_accel_ff_deg = ball_total_ff_deg = 0.0f;
   ball_trace_count = 0U;
   ball_trace_saved_ok = 0U;
+  memset(&rescue_handoff, 0, sizeof(rescue_handoff));
   trace_dirty = 0U;
 
   estimate_x = estimate_v = prev_measured_x = 0.0f;
@@ -709,6 +723,63 @@ static float VisibleBallTilt(float error, float ff, float beam_limit, float dt)
   return correction + integral * BALL_TILT_PER_ACCEL + ff;
 }
 
+static float RescueDirection(uint32_t side)
+{
+  return side == BALL_VISION_LOST_RIGHT ? -1.0f : 1.0f;
+}
+
+/* Return the signed tilt floor to retain while vision confirms the return.
+ * Let the normal controller brake as soon as the ball needs that distance. */
+static float RecaptureFloor(const CameraSample *sample, uint32_t now, uint32_t fresh_ball)
+{
+  if (rescue_handoff.side == BALL_VISION_OK) return 0.0f;
+  float direction = RescueDirection(rescue_handoff.side);
+  float remaining = direction * (ball_reference_cm - ball_position_cm);
+  float closing = Clamp(direction * ball_velocity_cm_s, 0.0f, 35.0f);
+  float brake_distance = closing * closing / (2.0f * BALL_STOP_ACCEL_CM_S2) +
+                         closing * Clamp(ball_brake_lead_s, 0.0f, 0.35f);
+  if (!sample->online || Age(now, sample_tick) > BALL_CONTROL_FRESH_MS ||
+      (fresh_ball && remaining <= 0.6f + brake_distance)) {
+    memset(&rescue_handoff, 0, sizeof(rescue_handoff));
+    return 0.0f;
+  }
+
+  if (rescue_handoff.phase == RECAPTURE_WAIT) {
+    if (!fresh_ball) return 0.0f;
+    rescue_handoff.phase = RECAPTURE_CONFIRM;
+    rescue_handoff.phase_tick = now;
+    rescue_handoff.start_cm = (float)sample->position * 0.01f - BALL_CAMERA_ZERO_OFFSET_CM;
+    rescue_handoff.frame = sample->count;
+    rescue_handoff.good_frames = 1U;
+  } else if (rescue_handoff.phase == RECAPTURE_CONFIRM) {
+    if (sample->count != rescue_handoff.frame) {
+      uint32_t consecutive = (uint32_t)(sample->count - rescue_handoff.frame) == 1U;
+      rescue_handoff.frame = sample->count;
+      rescue_handoff.good_frames = fresh_ball ?
+          (consecutive ? rescue_handoff.good_frames + 1U : 1U) : 0U;
+    }
+    float measured_cm = (float)sample->position * 0.01f - BALL_CAMERA_ZERO_OFFSET_CM;
+    float travel = direction * (measured_cm - rescue_handoff.start_cm);
+    if ((fresh_ball && rescue_handoff.good_frames >= BALL_RECAPTURE_FRAMES &&
+         travel >= BALL_RECAPTURE_TRAVEL_CM) ||
+        Age(now, rescue_handoff.phase_tick) >= BALL_RECAPTURE_MAX_MS) {
+      rescue_handoff.phase = RECAPTURE_FADE;
+      rescue_handoff.phase_tick = now;
+    }
+  }
+
+  float fraction = BALL_RECAPTURE_RETAIN;
+  if (rescue_handoff.phase == RECAPTURE_FADE) {
+    uint32_t elapsed = Age(now, rescue_handoff.phase_tick);
+    if (elapsed >= BALL_RECAPTURE_FADE_MS) {
+      memset(&rescue_handoff, 0, sizeof(rescue_handoff));
+      return 0.0f;
+    }
+    fraction *= 1.0f - (float)elapsed / (float)BALL_RECAPTURE_FADE_MS;
+  }
+  return direction * fraction * rescue_handoff.held_deg;
+}
+
 void BallBeam_Task(uint32_t now)
 {
   if (ball_request == 2U || ball_request == 3U) {
@@ -795,15 +866,23 @@ void BallBeam_Task(uint32_t now)
   float active_lim = beam_lim;
   float raw_tilt;
   float urgency = 0.0f;
+  float max_rescue = Clamp(fabsf(ball_loss_rescue_max_deg), beam_lim, 12.5f);
+  uint32_t edge_loss = ball_vision_lost == BALL_VISION_LOST_RIGHT ||
+                       ball_vision_lost == BALL_VISION_LOST_LEFT;
 
-  if (ball_vision_lost == BALL_VISION_LOST_RIGHT || ball_vision_lost == BALL_VISION_LOST_LEFT) {
-    float max_rescue = Clamp(fabsf(ball_loss_rescue_max_deg), beam_lim, 12.5f);
+  if (edge_loss) {
+    if (rescue_handoff.side != ball_vision_lost) {
+      memset(&rescue_handoff, 0, sizeof(rescue_handoff));
+      rescue_handoff.side = ball_vision_lost;
+    }
+    rescue_handoff.phase = RECAPTURE_WAIT;
     float base_rescue = Clamp(fabsf(ball_loss_rescue_tilt_deg), 0.5f, max_rescue);
     float lost_s = (float)(ball_lost_ms - BALL_EDGE_LOSS_MS) * 0.001f;
     active_lim = max_rescue;
     urgency = 1.0f;
-    float direction = ball_vision_lost == BALL_VISION_LOST_RIGHT ? -1.0f : 1.0f;
+    float direction = RescueDirection(ball_vision_lost);
     float rescue = fmaxf(base_rescue + 4.5f * lost_s, direction * ball_tilt_target_deg);
+    rescue = fmaxf(rescue, BALL_RECAPTURE_RETAIN * rescue_handoff.held_deg);
     raw_tilt = direction * Clamp(rescue, base_rescue, max_rescue);
   } else if (fresh_ball) {
     float speed = ball_velocity_cm_s;
@@ -824,11 +903,22 @@ void BallBeam_Task(uint32_t now)
     beam_slew = fminf(beam_slew, 20.0f);
   }
 
+  if (!edge_loss) {
+    float floor = Clamp(RecaptureFloor(&sample, now, fresh_ball), -max_rescue, max_rescue);
+    if (floor != 0.0f) {
+      raw_tilt = floor > 0.0f ? fmaxf(raw_tilt, floor) : fminf(raw_tilt, floor);
+      active_lim = fmaxf(active_lim, fabsf(floor));
+    }
+  }
   beam_slew += urgency * (fast_slew - beam_slew);
   float desired = Clamp(raw_tilt, -active_lim, active_lim);
   float next = Clamp(desired, ball_tilt_target_deg - beam_slew * dt,
                      ball_tilt_target_deg + beam_slew * dt);
   ball_tilt_target_deg = next;
+  if (edge_loss) {
+    float applied = RescueDirection(ball_vision_lost) * next;
+    rescue_handoff.held_deg = fmaxf(rescue_handoff.held_deg, applied);
+  }
   MotorServo(now, urgency);
 
   if (ball_trace_count < BALL_TRACE_CAPACITY && Age(now, trace_sample_tick) >= BALL_TRACE_PERIOD_MS) {
