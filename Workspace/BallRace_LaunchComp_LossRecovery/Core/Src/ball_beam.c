@@ -26,6 +26,8 @@ extern volatile uint32_t stepper_firmware_version;
 #define BALL_RECAPTURE_FADE_MS   180U
 #define BALL_RECAPTURE_RETAIN    0.90f
 #define BALL_FINISH_RELEASE_MS  800U
+#define BALL_ENCODER_STALE_MS     40U
+#define BALL_ENCODER_RECOVERY_MS 100U /* 32 good PWM frames can take about 66 ms. */
 #define BALL_K_CM_S2_RAD        950.0f /* Calibrated from live acceleration traces. */
 #define GRAVITY_CM_S2           980.0f
 #define RAD_TO_DEG              57.2957795f
@@ -42,6 +44,7 @@ volatile float ball_tilt_target_deg, ball_motor_target_deg;
 volatile float ball_motor_angle_deg, ball_integral_cm_s2;
 
 volatile uint32_t ball_target_locked, ball_has_valid_sample;
+volatile uint32_t ball_encoder_waiting, ball_encoder_pause_events;
 volatile float ball_locked_target_cm;
 volatile float ball_level_offset_deg = BALL_LEVEL_MOTOR_OFFSET_DEG;
 volatile uint32_t ball_vision_lost, ball_lost_ms, ball_vision_lost_events;
@@ -108,6 +111,7 @@ static BallBeamCalibration calibration;
 static uint32_t ball_control_tick;
 static uint32_t camera_count, camera_tick, sample_tick, seen_any_valid;
 static uint32_t encoder_count, ball_encoder_tick;
+static uint32_t motor_reference_pending;
 static uint32_t motor_monitor, motor_tick;
 static int32_t motor_direction, backlash_direction;
 static float estimate_x, estimate_v, prev_measured_x;
@@ -145,6 +149,7 @@ static uint32_t Age(uint32_t now, uint32_t then)
 static void Fail(uint32_t reason)
 {
   Stepper_Stop();
+  ball_encoder_waiting = 0U;
   ball_error = reason;
   ball_stage = BALL_FAULT;
   ball_integral_cm_s2 = 0.0f;
@@ -178,7 +183,7 @@ static uint32_t ValidCalibration(void)
 
 static void SaveTraceToFlash(uint32_t end_line_state)
 {
-  if (!trace_dirty || ball_trace_count < 10U) return;
+  if (!trace_dirty || (ball_trace_count < 10U && ball_error == BALL_OK)) return;
   trace_dirty = 0U;
   /* Stop both motors and suspend I2C2 before blocking Flash erase (~1-2 s)
    * so STM32 never holds SCL low and stalls MaixCAM2's I2C7 controller. */
@@ -231,6 +236,8 @@ static void ResetToIdle(void)
 {
   Stepper_Stop();
   memset(&rescue_handoff, 0, sizeof(rescue_handoff));
+  ball_encoder_waiting = 0U;
+  motor_reference_pending = 0U;
   if (ball_stage == BALL_WAIT_CALIBRATION) return;
   ball_error = BALL_OK;
   ball_stage = BALL_IDLE;
@@ -260,10 +267,10 @@ static void LockAndActivate(const CameraSample *s, uint32_t now)
       Fail(BALL_CAMERA_LOST);
       return;
     }
-    if (!absolute_record_valid || !absolute_signal_valid) {
-      Fail(BALL_ENCODER_LOST);
-      return;
-    }
+  }
+  if (!absolute_record_valid) {
+    Fail(BALL_ENCODER_LOST);
+    return;
   }
 
   float lock_cm = last_valid_x;
@@ -289,14 +296,9 @@ static void LockAndActivate(const CameraSample *s, uint32_t now)
     lock_cm = 0.0f;
   }
 
-  if (absolute_record_valid && absolute_signal_valid) {
-    ball_level_offset_deg = absolute_relative_deg;
-    last_raw_abs_deg = absolute_relative_deg;
-    ball_motor_angle_deg = 0.0f;
-    previous_motor = 0.0f;
-    encoder_count = absolute_frame_count;
-    ball_encoder_tick = now;
-  }
+  motor_reference_pending = 1U;
+  ball_encoder_tick = now;
+  ball_encoder_waiting = ball_encoder_pause_events = 0U;
 
   ball_locked_target_cm = Clamp(lock_cm, -BALL_TARGET_LIMIT_CM, BALL_TARGET_LIMIT_CM);
   ball_reference_cm = ball_locked_target_cm;
@@ -335,6 +337,7 @@ void BallBeam_Init(uint32_t now)
   ball_motor_angle_deg = ball_integral_cm_s2 = 0.0f;
   ball_target_locked = 0U;
   ball_has_valid_sample = 0U;
+  ball_encoder_waiting = ball_encoder_pause_events = 0U;
   ball_locked_target_cm = 0.0f;
   ball_level_offset_deg = BALL_LEVEL_MOTOR_OFFSET_DEG;
   ball_vision_lost = BALL_VISION_OK;
@@ -355,6 +358,7 @@ void BallBeam_Init(uint32_t now)
   trail_tick = now;
   camera_count = camera_tick = sample_tick = seen_any_valid = 0U;
   encoder_count = ball_encoder_tick = 0U;
+  motor_reference_pending = 0U;
   ball_control_tick = motor_tick = trace_start_tick = trace_sample_tick = now;
   motor_monitor = 0U;
   motor_direction = backlash_direction = 0;
@@ -503,15 +507,35 @@ static void UpdateCamera(const CameraSample *s, uint32_t now, uint32_t active)
 
 static uint32_t CheckEncoder(uint32_t now, uint32_t active)
 {
-  if (!absolute_record_valid || !absolute_signal_valid) {
+  uint32_t age_ms = Age(now, ball_encoder_tick);
+  if (!absolute_record_valid || (active && age_ms >= BALL_ENCODER_RECOVERY_MS)) {
     if (active) Fail(BALL_ENCODER_LOST);
     return 0U;
   }
+
+  uint32_t new_frame = absolute_frame_count != encoder_count;
+  uint32_t lock_reference = active && motor_reference_pending;
+  if (!absolute_signal_valid || (!new_frame && !lock_reference && age_ms > BALL_ENCODER_STALE_MS)) {
+    if (active) {
+      if (!ball_encoder_waiting) ball_encoder_pause_events++;
+      ball_encoder_waiting = 1U;
+      /* Keep torque at the current position while PWM feedback is invalid. */
+      Stepper_EnableHold();
+      motor_monitor = 0U;
+    }
+    return 0U;
+  }
+  ball_encoder_waiting = 0U;
+
   /* Unwrap encoder deltas continuously in active mode so >180 deg motor travel
    * (up to +/-10 deg beam tilt) never wraps across +/-180 deg. */
-  if (absolute_frame_count != encoder_count) {
+  if (new_frame || lock_reference) {
     float raw = absolute_relative_deg;
-    if (active) {
+    if (lock_reference) {
+      ball_level_offset_deg = raw;
+      ball_motor_angle_deg = 0.0f;
+      motor_reference_pending = 0U;
+    } else if (active) {
       float step = WrapDeg180(raw - last_raw_abs_deg);
       if (!isfinite(step) || fabsf(step) > 15.0f) {
         Fail(BALL_ENCODER_JUMP);
@@ -525,9 +549,6 @@ static uint32_t CheckEncoder(uint32_t now, uint32_t active)
     encoder_count = absolute_frame_count;
     ball_encoder_tick = now;
     previous_motor = ball_motor_angle_deg;
-  } else if (Age(now, ball_encoder_tick) > 40U) {
-    if (active) Fail(BALL_ENCODER_LOST);
-    return 0U;
   }
   if (!isfinite(ball_motor_angle_deg) || fabsf(ball_motor_angle_deg) > calibration.motor_limit_deg) {
     if (active) Fail(BALL_TRAVEL_LIMIT);
@@ -814,8 +835,8 @@ void BallBeam_Task(uint32_t now)
     launch_armed = 0U;
     launch_active = 0U;
     finish_hold_active = 0U;
-    ResetToIdle();
     SaveTraceToFlash(cur_line_state);
+    ResetToIdle();
   } else if (cur_line_state == 3U && prev_line_state != 3U) {
     /* Lap finished cleanly at A: hold briefly to settle the ball, then auto-release stepper. */
     launch_armed = 0U;
@@ -827,8 +848,8 @@ void BallBeam_Task(uint32_t now)
 
   if (finish_hold_active && Age(now, finish_hold_tick) >= BALL_FINISH_RELEASE_MS) {
     finish_hold_active = 0U;
-    ResetToIdle();
     SaveTraceToFlash(3U);
+    ResetToIdle();
   }
 
   float ff_tilt_deg = ComputeLaunchFeedforward(now, dt, cur_line_state);

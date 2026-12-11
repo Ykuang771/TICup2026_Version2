@@ -48,6 +48,7 @@ extern volatile float ball_motor_angle_deg, ball_integral_cm_s2;
 
 /* Lock state & vision telemetry. */
 extern volatile uint32_t ball_target_locked, ball_has_valid_sample;
+extern volatile uint32_t ball_encoder_waiting, ball_encoder_pause_events;
 extern volatile float ball_locked_target_cm, ball_level_offset_deg;
 extern volatile uint32_t ball_vision_lost, ball_lost_ms, ball_vision_lost_events;
 extern volatile float ball_last_valid_cm, ball_max_abs_err_cm;

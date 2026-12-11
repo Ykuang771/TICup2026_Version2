@@ -2,6 +2,7 @@
 #include "i2c.h"
 #include "line_follow.h"
 #include "ball_beam.h"
+#include "stepper.h"
 #include "vision_i2c.h"
 #include <stdio.h>
 #include <string.h>
@@ -14,6 +15,7 @@
 #define WIDTH 128U
 #define PAGES 8U
 #define BALL_STATUS_PAGE 0U
+#define STEP_STATUS_PAGE 1U
 #define TIMER_FIRST_PAGE 2U
 #define DIGIT_SCALE 3U
 #define DIGIT_PAGES 3U
@@ -45,12 +47,13 @@ static uint8_t display_wake[] = {0x00, 0x8d, 0x14, 0xaf};
 #endif
 static uint8_t display_on[] = {0x00, 0xaf};
 static uint8_t packet[PAGE_HEADER_BYTES + WIDTH];
-static uint8_t ball_pixels[WIDTH];
+static uint8_t ball_pixels[TIMER_FIRST_PAGE][WIDTH];
 static uint8_t timer_pixels[TIMER_PAGES + RESULT_PAGES][WIDTH];
 static uint8_t address = 0x3cU;
 static uint32_t retry_at = 100U, started_at, pending, page, page_end, wake_at;
 static uint32_t shown_state = UINT32_MAX, shown_centis, shown_fault, refresh_at;
 static uint32_t shown_ball_stage = UINT32_MAX, shown_ball_lost = UINT32_MAX;
+static uint32_t shown_encoder_waiting, shown_step_hz;
 static int32_t shown_ball_pos_d = INT32_MIN, shown_ball_ref_d = INT32_MIN;
 static enum { OLED_INIT, OLED_CLEAR, OLED_ENABLE, OLED_READY } stage;
 
@@ -72,6 +75,7 @@ static const uint8_t font[128][5] = {
   ['E'] = {0x7f, 0x49, 0x49, 0x49, 0x41}, ['L'] = {0x7f, 0x40, 0x40, 0x40, 0x40},
   ['I'] = {0x00, 0x41, 0x7f, 0x41, 0x00},
   ['N'] = {0x7f, 0x04, 0x08, 0x10, 0x7f}, ['P'] = {0x7f, 0x09, 0x09, 0x09, 0x06},
+  ['H'] = {0x7f, 0x08, 0x08, 0x08, 0x7f}, ['Z'] = {0x61, 0x51, 0x49, 0x45, 0x43},
   ['R'] = {0x7f, 0x09, 0x19, 0x29, 0x46}, ['U'] = {0x3f, 0x40, 0x40, 0x40, 0x3f},
   ['Y'] = {0x07, 0x08, 0x70, 0x08, 0x07}
 };
@@ -85,7 +89,8 @@ static void draw_label(uint8_t *pixels, const char *label)
     memcpy(&pixels[x], font[(uint8_t)label[i]], 5U);
 }
 
-static void render_ball_status(uint32_t bstage, uint32_t blost, int32_t pos_d, int32_t ref_d)
+static void render_ball_status(uint32_t bstage, uint32_t blost, int32_t pos_d, int32_t ref_d,
+                               uint32_t encoder_waiting, uint32_t step_hz)
 {
   char line[36];
   if (pos_d > 999) pos_d = 999;
@@ -97,6 +102,8 @@ static void render_ball_status(uint32_t bstage, uint32_t blost, int32_t pos_d, i
   memset(ball_pixels, 0, sizeof(ball_pixels));
   if (bstage == BALL_FAULT)
     (void)snprintf(line, sizeof(line), "BERR%lu", (unsigned long)ball_error);
+  else if (encoder_waiting)
+    (void)snprintf(line, sizeof(line), "ENC WAIT");
   else if (bstage == BALL_IDLE) {
     if (ball_has_valid_sample)
       (void)snprintf(line, sizeof(line), "B:%c%u.%uCM RUN",
@@ -110,11 +117,18 @@ static void render_ball_status(uint32_t bstage, uint32_t blost, int32_t pos_d, i
   else if (blost == BALL_VISION_LOST_LEFT)
     (void)snprintf(line, sizeof(line), "LOSTL T:%c%u.%u",
                    ref_d < 0 ? '-' : '+', (unsigned)(ar / 10U), (unsigned)(ar % 10U));
+  else if (blost == BALL_VISION_LOST_CENTER)
+    (void)snprintf(line, sizeof(line), "LOST T:%c%u.%u",
+                   ref_d < 0 ? '-' : '+', (unsigned)(ar / 10U), (unsigned)(ar % 10U));
   else
     (void)snprintf(line, sizeof(line), "B:%c%u.%u T:%c%u.%u",
                    pos_d < 0 ? '-' : '+', (unsigned)(ap / 10U), (unsigned)(ap % 10U),
                    ref_d < 0 ? '-' : '+', (unsigned)(ar / 10U), (unsigned)(ar % 10U));
-  draw_label(ball_pixels, line);
+  draw_label(ball_pixels[BALL_STATUS_PAGE], line);
+  if (bstage == BALL_HOLD_TARGET || bstage == BALL_FAULT) {
+    (void)snprintf(line, sizeof(line), "STEP:%luHZ", (unsigned long)step_hz);
+    draw_label(ball_pixels[STEP_STATUS_PAGE], line);
+  }
 }
 
 static void render_timer(uint32_t state, uint32_t centis)
@@ -254,30 +268,36 @@ void RaceDisplay_Task(void)
                       state == 1U ? line_race_elapsed_ms / 10U : 0U;
     uint32_t bstage = ball_stage;
     uint32_t blost = ball_vision_lost;
+    uint32_t encoder_waiting = ball_encoder_waiting;
+    uint32_t step_hz = stepper_actual_hz;
     int32_t pos_d = (int32_t)(ball_position_cm * 10.0f);
     int32_t ref_d = (int32_t)(ball_reference_cm * 10.0f);
     uint32_t ball_changed = (bstage != shown_ball_stage || blost != shown_ball_lost ||
+                             encoder_waiting != shown_encoder_waiting || step_hz != shown_step_hz ||
                              pos_d != shown_ball_pos_d || ref_d != shown_ball_ref_d);
     if (state == shown_state && fault == shown_fault &&
         ((centis == shown_centis && !ball_changed) || now - refresh_at < REFRESH_MS)) return;
-    render_ball_status(bstage, blost, pos_d, ref_d);
+    render_ball_status(bstage, blost, pos_d, ref_d, encoder_waiting, step_hz);
     render_timer(state, centis);
-    page_end = 1U + TIMER_PAGES + ((state == 3U || shown_state == 3U) ? RESULT_PAGES : 0U);
+    page_end = TIMER_FIRST_PAGE + TIMER_PAGES +
+               ((state == 3U || shown_state == 3U) ? RESULT_PAGES : 0U);
     shown_state = state;
     shown_fault = fault;
     shown_centis = centis;
     shown_ball_stage = bstage;
     shown_ball_lost = blost;
+    shown_encoder_waiting = encoder_waiting;
+    shown_step_hz = step_hz;
     shown_ball_pos_d = pos_d;
     shown_ball_ref_d = ref_d;
     refresh_at = now;
     page = 0U;
   }
-  if (page == 0U)
+  if (page < TIMER_FIRST_PAGE)
   {
-    if (send_page(BALL_STATUS_PAGE, ball_pixels, now)) page++;
+    if (send_page(page, ball_pixels[page], now)) page++;
   }
-  else if (send_page(TIMER_FIRST_PAGE + (page - 1U), timer_pixels[page - 1U], now))
+  else if (send_page(page, timer_pixels[page - TIMER_FIRST_PAGE], now))
   {
     page++;
   }
