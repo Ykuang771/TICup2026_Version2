@@ -36,6 +36,9 @@ if ($magic -eq 0x42545232) {
   $loffs = [BitConverter]::ToSingle($bytes, 40)
   Write-Output ("=== FLASH TRACE SUMMARY ===")
   Write-Output ("MAGIC=0x{0:X8} VER={1} CNT={2} LAP_MS={3} END_LS={4} END_LF={5} END_BE={6} LOST_EV={7} LOCK={8:F2} MAX_ERR={9:F2} LVL_OFF={10:F2}" -f $magic,$ver,$cnt,$lap,$els,$elf,$ebe,$lev,$lock,$merr,$loffs)
+  if ($ver -ge 2026121104) {
+    Write-Output ("ENC_PAUSE_EV={0}" -f [BitConverter]::ToUInt32($bytes, 44))
+  }
   $headerBytes = 48
 } else {
   Write-Output ("=== RAW RAM TRACE (no BTR2 header, size={0}) ===" -f $bytes.Length)
@@ -56,8 +59,11 @@ for ($i = 0; $i -lt $max; $i += $Step) {
   $act = [BitConverter]::ToSingle($bytes, $o + 20)
   $wl  = [BitConverter]::ToInt32($bytes,  $o + 24)
   $wr  = [BitConverter]::ToInt32($bytes,  $o + 28)
-  $hz  = [BitConverter]::ToUInt16($bytes, $o + 32)
+  $stepStatus = [BitConverter]::ToUInt16($bytes, $o + 32)
+  $hz  = $stepStatus -band 0x7FFF
   $vl  = $bytes[$o + 34]
   $vv  = $bytes[$o + 35]
-  Write-Output ("{0,3} t={1,5} pos={2,6:F2} vel={3,6:F1} ref={4,5:F2} cmd={5,5:F2} act={6,5:F2} wl={7,5} wr={8,5} hz={9,3} vl={10} vv={11}" -f $i,$t,$pos,$vel,$ref,$cmd,$act,$wl,$wr,$hz,$vl,$vv)
+  $row = "{0,3} t={1,5} pos={2,6:F2} vel={3,6:F1} ref={4,5:F2} cmd={5,5:F2} act={6,5:F2} wl={7,5} wr={8,5} hz={9,3} vl={10} vv={11}" -f $i,$t,$pos,$vel,$ref,$cmd,$act,$wl,$wr,$hz,$vl,$vv
+  if ($stepStatus -band 0x8000) { $row += ' ENC_WAIT=1' }
+  Write-Output $row
 }

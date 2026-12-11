@@ -1,10 +1,41 @@
 # H 题循线稳球现场调参指南
 
-适用固件 **`2026120422`**。核对日期 **2026-12-11**。源码位置以仓库的 `Workspace/BallRace_LaunchComp_LossRecovery` 为基准。表中数值是源码默认值，现场已经热改的值以板上读回为准。
+适用固件 **`2026121103` / `2026121104`**。核对日期 **2026-12-11**。源码位置以仓库的 `Workspace/BallRace_LaunchComp_LossRecovery` 为基准。两版沿用表中的 0422 调参默认值，现场已经热改的值以板上读回为准。
 
 实车反馈是 A→B 勉强能稳住，减速后约 **25 s** 跑一圈，弯道仍可能把球送入端头盲区。第 4 问测 A→B 中心稳球，应 `≤8 s`；第 5 问测中心整圈，第 6 问测指定点整圈，均应实际通过 A 且 `≤30 s`。三问都要核对球心相对目标的最大绝对偏差是否 `≤1 cm`。25 s 是先前试跑反馈，验收仍要看 A 点录像、球位和丢检段。
 
 ## 1. 开始前怎么操作
+
+1. 首次对照使用 `2026121103`（`775e2ee`）。在该版本的源码目录运行 **STM32: Flash and run (no debugger)**。如果当前工程已切到更新的源码，可用下方命令烧录本地归档的 1103 ELF。若 `-l st-link` 查不到探头，先恢复 USB 枚举，再执行烧录。
+2. 停机设 `line_bench_mode=1`，手调水平并将球静置在中心，按 RUN 锁点。车头与车尾各轻拨约 **2 cm**。记录 OLED 球位、STEP、丝杆位移和哪一端升高。车头读负坐标，应相对抬高车头端，稳住球后再测另一侧。车尾读正坐标，应相对抬高车尾端。每侧记录从拨球到首次有效动作、回到 ±1 cm 的时间和第一次过冲。两侧方向确认后再上赛道。
+3. 不动或慢时，保持同一次 RUN 读状态。若现场停在 `ENC WAIT` 或 `BERR`，先拍下 OLED，停车后保存录波。每次静车录波建议 RUN 至少 1 秒。预备下赛道时，停机并等步进释放，再将 `line_bench_mode` 写回 `0` 并读回。
+
+```powershell
+$cli = Join-Path $env:LOCALAPPDATA 'stm32cube/bundles/programmer/2.23.0/bin/STM32_Programmer_CLI.exe'
+& $cli -l st-link
+# 使用 1103 ELF/Map 归档时运行这一组命令。
+$base = './build/2026121103'
+& $cli -c port=SWD -w "$base/Followline.elf" -v -rst
+.\tools\tune_ball.ps1 -CliPath $cli -FirmwareVersion 2026121103 -MapPath "$base/Followline.map" -Name line_bench_mode -Value 1
+.\tools\read_ball_state.ps1 -CliPath $cli -FirmwareVersion 2026121103 -MapPath "$base/Followline.map"
+# 拨球、记录并停车后执行。
+.\tools\tune_ball.ps1 -CliPath $cli -FirmwareVersion 2026121103 -MapPath "$base/Followline.map" -Name line_bench_mode -Value 0
+```
+
+烧录 1104 时用 VS Code 的上述任务。读取和调参脚本默认使用 `2026121104` 与 `build/Debug/Followline.map`。ST-Link 热连接读的是一次连续的 SRAM 区间，运行中可重复读取以核对转瞬即逝的状态。
+
+| 现场读数 | 判断和下一步 |
+| --- | --- |
+| `vision_online=1`，但 `vision_valid=0`、质量低于 30，或帧计数停住 | 当前球样本不可用。查相机的有效标志、质量、更新率和反光。在可见控制中，距最近可信样本还须 ≤100 ms。 |
+| `ball_stage=6` 或 `ball_error≠0` | 按故障码定位。`3` 是绝对编码器不可用，`4` 是行程限位，`7` 是步进驱动错误，`8` 是电机反馈反向，`9` 是电机没有进展，`12` 是编码器角度跳变。 |
+| `ball_stage=5`、`ball_encoder_waiting=1` 或暂停计数增长 | 编码器保护停止出脉冲。查 MT6816 PWM、供电和共地。持续无有效反馈达到 100 ms 时出现 `BERR3`。 |
+| `ball_stage=5`、视觉和编码器都有效，球持续偏约 2 cm，但 `ball_tilt_target_deg` 和 `ball_motor_target_deg` 接近零 | 确认 `line_bench_active=1`、锁点和球速，核对控制分支。默认参数下，近静止的 2 cm 偏差应产生约 1.3° 名义杆角和 24° 电机目标角。 |
+| 电机目标角与实际角差持续大于 `1.3°`，`stepper_actual_hz` 却一直为 0 | 查步进使能、状态、等待和故障。若指令稳定且电机误差进入到位滞回区，维持扭矩时可以读到 0 Hz。 |
+| `stepper_actual_hz>0` 持续出现，电机角或丝杆仍不走 | 示波器对照 STM32 STEP 和驱动器 STEP 输入，同时查 DIR、EN、供电和机构。这个 Hz 值来自定时器配置。 |
+
+0421 的实车录波在 RUN 后 2.952 s 已见车头偏移约 `−2.06 cm`，当时 `cmd=+2.73°`、`act=+2.66°`、`hz=139`。6.408 s 时已进入车头端回拉，`cmd=+8.50°`、`act=+8.43°`、`hz=0`，差约 1.25° 电机角，处于 1.3° 重启阈值内。这段先用视频和实物量清杆子的升降方向、实际坡度与端头阻力。原始 Flash 头记录 7 次丢球，18.290 s 时以循线故障结束。
+
+### 调参通用操作
 
 1. 用同一套源码、固件、ELF 和 Map。在 VS Code 打开融合工程目录，修改源码后通过 **Tasks: Run Task → STM32: Flash and run (no debugger)** 编译和烧录，再核对版本。若队友手里只有旧 handover 镜像，应另外取得对应的 `0421` 源码和调试文件。 [VS Code 任务](.vscode/tasks.json#L26) · [固件版本定义](Core/Src/main.c#L76)
 2. 保持同一赛道、电池、相机位置和管子水平参考。先用 `0 cm` 锁点做对照，问题解决后再试 `+2 cm`、`−2 cm`。按 `RUN` 时同时锁住当前球位和手调的杆水平参考。OLED 应有可信的球位读数，球在按下前应基本静止。 [锁点及参考角](Core/Src/ball_beam.c#L248)
@@ -36,6 +67,8 @@ $cli = Join-Path $env:LOCALAPPDATA 'stm32cube\bundles\programmer\2.23.0\bin\STM3
 [调参脚本及可写参数清单](tools/tune_ball.ps1#L10)
 
 ## 2. 先用现场现象选参数
+
+按静车、A→B、全圈逐级复测，每轮只改一个量。静车先排除故障并确认两个方向，再用默认值跑 A→B。如果 `act` 跟得上、有效视觉下回位仍慢且角度未触限，先做 `ball_kp: 2.2 → 2.4` 对照。若 `cmd` 已产生而 `act` 落后、步频还有余量，则优先单试 `ball_motor_servo_gain: 46 → 52`。全圈先复测默认弯速，结合视频按下表区分入弯前、弯中和端头。连续复测时记录回位速度、第一次过冲、丢球路段和过 A 时间。第 6 问验收用实际指定锁点，录像核对全程 `±1 cm` 及实际过 A `≤30 s`。
 
 | 看到什么 | 先处理什么 | 本轮看什么 |
 | --- | --- | --- |
@@ -72,7 +105,7 @@ PWM 以千分比表示。公共 PWM 是左右轮叠加循线差速之前的目�
 | 参数 | 代码位置 | 0422 默认值 | 作用及调整参考 | 方式 |
 | --- | --- | --- | --- | --- |
 | `ball_launch_comp_enable` | [ball_beam.c:70](Core/Src/ball_beam.c#L70)，判断在 [第 561 行](Core/Src/ball_beam.c#L561) | `1` | 起步预倾和车速变化前馈的总开关。台架回拉正确但上车刚起步就送错方向时，可用 `1→0` 跑一趟短 A→B 做对照。关掉时刹车前馈也关闭。 | 脚本 |
-| `ball_launch_sign` | [ball_beam.c:71](Core/Src/ball_beam.c#L71)，符号使用在 [第 575 行](Core/Src/ball_beam.c#L575) | `−1.0` | 同时决定起步预倾和加减速前馈的符号。台架已确认“正倾角使球向相机正坐标加速”，且起步球向车头滚时，**车头读负值则试 `+1.0`，车头读正值则保留 `−1.0`**。改号后单独复测进站刹车。设 `0` 会走正号分支，关闭请使用开关。 | 表达式 |
+| `ball_launch_sign` | [ball_beam.c](Core/Src/ball_beam.c) | `−1.0` | 决定起步预倾和加减速前馈的符号。首轮沿用实车的 `−1.0`。双向闭环方向用台架模式验证，台架会关闭底盘前馈。若方向正确且上车后仅起步送错方向，先关闭前馈跑一次短 A→B 对照，再根据起步及刹车录波评估符号。 | 表达式 |
 | `ball_launch_kick_deg` | [ball_beam.c:72](Core/Src/ball_beam.c#L72) | `2.2°` | 轮速起转后给的起步预倾幅度。只有方向正确、杆跟得上、球仍向扰动侧滑时，才试 `2.2→2.4°`。若起步马上向另一侧滚，试 `2.2→1.8°`。代码取绝对值，输入负数不会反向。 | 脚本 |
 | `ball_launch_ramp_ms`、`ball_launch_hold_ms`、`ball_launch_decay_ms` | [ball_beam.c:73](Core/Src/ball_beam.c#L73) | `80/900/600 ms` | 从轮速达到起转阈值开始，依次渐增、保持、渐退。若车已度过起步但管子还长期保持预倾，先单独试保持时间 `900→750 ms`。若关掉前馈后的对照仍向同一侧慢慢滚，先查水管水平和路面。 | 表达式 |
 | `ball_accel_ff_gain` | [ball_beam.c:76](Core/Src/ball_beam.c#L76) | `1.45` | 按轮速变化估计的正加速度补偿。若预倾阶段正常，但后续再次加速才偏球，方向和时序核对后单试 `1.45→1.55`。进入匀速仍偏球时先看水平和相机零位。 | 表达式 |
@@ -132,8 +165,9 @@ PWM 以千分比表示。公共 PWM 是左右轮叠加循线差速之前的目�
 | 字段 | 怎么用 |
 | --- | --- |
 | `t`、`ref`、`pos`、`vel` | `t` 为 RUN 后毫秒，`ref` 为锁点，`pos/vel` 是控制器估计的球位和球速。先用最后几条可见记录判断球往哪边滚，再对照实物。 |
-| `vv`、`vl`、`LOST_EV` | `vv=1` 时控制器采用了可信的视觉输入。端头丢失期间，`pos=±13 cm` 是程序估计。用视频核对丢检段，另记最久离开视野多久。 |
+| `vv`、`vl`、`LOST_EV` | `vv=1` 时视觉样本符合闭环条件。端头丢失期间，`pos=±13 cm` 是程序估计。用视频核对丢检段，另记最久离开视野多久。 |
 | `cmd`、`act`、`hz` | 分别是名义杆角指令、编码器折算角和实际 STEP 频率。先看 `cmd` 是否出对方向，再看 `act` 是否跟上、`hz` 是否触限。真实倾角用视频或倾角仪核对。 |
+| `ENC_WAIT`、`ENC_PAUSE_EV`、`END_BE` | 1104 在等待行附加 `ENC_WAIT=1`，这时两角沿用暂停前的值。暂停次数在头部的 `ENC_PAUSE_EV`，可发现发生在采样间隔内的暂停。故障码看 `END_BE`。用同版读取脚本解析，直接读二进制时先掩掉 16 位 `stepper_hz` 的最高位。 |
 | `wl`、`wr`、`LAP_MS` | 用左右轮编码器速度找进弯、出弯和减速时刻。 `LAP_MS` 是固件记录时间，比赛用录像确认真正通过 A。OLED 显示 `ODO` 时尤其要检查有没有提前停车。 |
 | `MAX_ERR` | 仅统计运行中控制器采用可信视觉时的估计偏差。全程合格还需检查相机漏检和视频覆盖。 |
 

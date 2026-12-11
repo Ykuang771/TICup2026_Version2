@@ -204,6 +204,7 @@ static void SaveTraceToFlash(uint32_t end_line_state)
   hdr.locked_target_cm = ball_locked_target_cm;
   hdr.max_abs_err_cm = ball_max_abs_err_cm;
   hdr.level_offset_deg = ball_level_offset_deg;
+  hdr.encoder_pause_events = ball_encoder_pause_events;
 
   HAL_StatusTypeDef st = HAL_FLASH_Unlock();
   if (st == HAL_OK) {
@@ -801,6 +802,27 @@ static float RecaptureFloor(const CameraSample *sample, uint32_t now, uint32_t f
   return direction * fraction * rescue_handoff.held_deg;
 }
 
+static void RecordTraceSample(uint32_t now, uint32_t fresh_ball)
+{
+  if (ball_trace_count >= BALL_TRACE_CAPACITY || Age(now, trace_sample_tick) < BALL_TRACE_PERIOD_MS) return;
+  trace_sample_tick = now;
+  BallTraceSample *ts = &ball_trace[ball_trace_count];
+  ts->t_ms = Age(now, trace_start_tick);
+  ts->pos_cm = ball_position_cm;
+  ts->vel_cm_s = ball_velocity_cm_s;
+  ts->ref_cm = ball_reference_cm;
+  ts->tilt_cmd_deg = ball_tilt_target_deg;
+  ts->beam_actual_deg = ball_motor_angle_deg /
+      (calibration.motor_deg_per_beam_deg * (float)calibration.motor_to_ball_sign);
+  ts->wheel_l_cps = wheel_left_counts_per_second;
+  ts->wheel_r_cps = wheel_right_counts_per_second;
+  ts->stepper_hz = (uint16_t)(stepper_actual_hz |
+      (ball_encoder_waiting ? BALL_TRACE_ENCODER_WAIT : 0U));
+  ts->vision_lost = (uint8_t)ball_vision_lost;
+  ts->vision_valid = (uint8_t)fresh_ball;
+  ball_trace_count++;
+}
+
 void BallBeam_Task(uint32_t now)
 {
   if (ball_request == 2U || ball_request == 3U) {
@@ -866,20 +888,23 @@ void BallBeam_Task(uint32_t now)
 
   /* Active mode (BALL_HOLD_TARGET): running the course or holding after lap finish. */
   UpdateCamera(&sample, now, 1U);
-  if (!CheckEncoder(now, 1U)) return;
-  if (stepper_error) { Fail(BALL_DRIVE_ERROR); return; }
-
-  ball_reference_cm = Clamp(ball_locked_target_cm, -BALL_TARGET_LIMIT_CM, BALL_TARGET_LIMIT_CM);
-  ball_reference_velocity_cm_s = 0.0f;
-
-  float error = ball_reference_cm - ball_position_cm;
   uint32_t fresh_ball = ball_vision_lost == BALL_VISION_OK && sample.online &&
       sample.valid && sample.quality >= QUALITY_MIN &&
       Age(now, sample_tick) <= BALL_CONTROL_FRESH_MS;
+  ball_reference_cm = Clamp(ball_locked_target_cm, -BALL_TARGET_LIMIT_CM, BALL_TARGET_LIMIT_CM);
+  float error = ball_reference_cm - ball_position_cm;
   if (cur_line_state == 1U && fresh_ball) {
     float abs_err = fabsf(error);
     if (abs_err > ball_max_abs_err_cm) ball_max_abs_err_cm = abs_err;
   }
+
+  if (!CheckEncoder(now, 1U)) {
+    if (ball_encoder_waiting) RecordTraceSample(now, fresh_ball);
+    return;
+  }
+  if (stepper_error) { Fail(BALL_DRIVE_ERROR); return; }
+
+  ball_reference_velocity_cm_s = 0.0f;
 
   float beam_lim = Clamp(fabsf(ball_beam_limit_deg), 1.0f, 10.5f);
   float beam_slew = Clamp(fabsf(ball_beam_slew_deg_s), 15.0f, 100.0f);
@@ -942,21 +967,5 @@ void BallBeam_Task(uint32_t now)
   }
   MotorServo(now, urgency);
 
-  if (ball_trace_count < BALL_TRACE_CAPACITY && Age(now, trace_sample_tick) >= BALL_TRACE_PERIOD_MS) {
-    trace_sample_tick = now;
-    BallTraceSample *ts = &ball_trace[ball_trace_count];
-    ts->t_ms = Age(now, trace_start_tick);
-    ts->pos_cm = ball_position_cm;
-    ts->vel_cm_s = ball_velocity_cm_s;
-    ts->ref_cm = ball_reference_cm;
-    ts->tilt_cmd_deg = ball_tilt_target_deg;
-    ts->beam_actual_deg = ball_motor_angle_deg /
-        (calibration.motor_deg_per_beam_deg * (float)calibration.motor_to_ball_sign);
-    ts->wheel_l_cps = wheel_left_counts_per_second;
-    ts->wheel_r_cps = wheel_right_counts_per_second;
-    ts->stepper_hz = (uint16_t)stepper_actual_hz;
-    ts->vision_lost = (uint8_t)ball_vision_lost;
-    ts->vision_valid = (uint8_t)fresh_ball;
-    ball_trace_count++;
-  }
+  RecordTraceSample(now, fresh_ball);
 }

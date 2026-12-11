@@ -79,6 +79,7 @@ extern volatile float ball_launch_ff_deg, ball_accel_ff_deg, ball_total_ff_deg;
 #define BALL_TRACE_CAPACITY 400U
 #define BALL_TRACE_FLASH_ADDR 0x080E0000U
 #define BALL_TRACE_FLASH_MAGIC 0x42545232U /* "BTR2" */
+#define BALL_TRACE_ENCODER_WAIT 0x8000U /* High bit of stepper_hz; the low bits hold Hz. */
 typedef struct {
   uint32_t t_ms;
   float pos_cm;
@@ -105,7 +106,7 @@ typedef struct {
   float locked_target_cm;
   float max_abs_err_cm;
   float level_offset_deg;
-  uint32_t reserved;
+  uint32_t encoder_pause_events; /* Reserved (zero) before 2026121104. */
 } BallTraceHeader;
 
 extern volatile uint32_t ball_trace_count, ball_trace_saved_ok;
