@@ -1,7 +1,7 @@
 param(
   [Parameter(Mandatory = $true)][string]$CliPath,
   [string]$MapPath = "$PSScriptRoot\..\build\Debug\Followline.map",
-  [ValidateSet(2026121103, 2026121104)][uint32]$FirmwareVersion = 2026121104
+  [ValidateSet(2026121103, 2026121104, 2026121105)][uint32]$FirmwareVersion = 2026121105
 )
 
 $ErrorActionPreference = 'Stop'
@@ -25,6 +25,7 @@ $symbols = [ordered]@{
   ball_reference_cm = 'f32'
   ball_position_cm = 'f32'
   ball_velocity_cm_s = 'f32'
+  ball_total_ff_deg = 'f32'
   ball_tilt_target_deg = 'f32'
   ball_motor_target_deg = 'f32'
   ball_motor_angle_deg = 'f32'

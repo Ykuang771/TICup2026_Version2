@@ -20,6 +20,7 @@ extern volatile uint32_t stepper_firmware_version;
 #define BALL_FRAME_HOLD_MS       80U
 #define BALL_CENTER_COAST_MS    200U
 #define BALL_CONTROL_FRESH_MS   100U
+#define BALL_BLIND_RESCUE_MS   1500U
 #define BALL_RECAPTURE_FRAMES     3U
 #define BALL_RECAPTURE_TRAVEL_CM 1.0f
 #define BALL_RECAPTURE_MAX_MS    650U
@@ -83,7 +84,7 @@ volatile float ball_accel_ff_max_deg = 4.0f;
 /* Measured lap: 46935 counts over 614.2 cm => ~76.42 counts/cm. */
 volatile float ball_wheel_counts_per_cm = 76.42f;
 
-/* Grow the rescue tilt only when a live camera loses the ball near an end. */
+/* Grow the rescue tilt after a direction is established from ball observations. */
 volatile float ball_edge_loss_cm = 8.0f;
 volatile float ball_edge_hint_cm = 9.0f;
 volatile float ball_loss_rescue_tilt_deg = 3.8f;
@@ -275,7 +276,8 @@ static void LockAndActivate(const CameraSample *s, uint32_t now)
   }
 
   float lock_cm = last_valid_x;
-  if (s->count != 0U && s->online && s->valid && s->quality >= QUALITY_MIN) {
+  if (s->count != 0U && s->online && s->valid && s->quality >= QUALITY_MIN &&
+      Age(now, s->received_tick) <= BALL_CONTROL_FRESH_MS) {
     lock_cm = Clamp((float)s->position * 0.01f - BALL_CAMERA_ZERO_OFFSET_CM,
                     -BALL_MEAS_CLAMP_CM, BALL_MEAS_CLAMP_CM);
     estimate_x = lock_cm;
@@ -396,8 +398,10 @@ static uint32_t ClassifyLossSide(float x, float v, float trend)
 
 static void UpdateCamera(const CameraSample *s, uint32_t now, uint32_t active)
 {
+  uint32_t frame_age = Age(now, s->received_tick);
+  uint32_t camera_recent = s->online && frame_age <= BALL_CONTROL_FRESH_MS;
   uint32_t got_valid = 0U;
-  if (s->count != 0U && s->online && s->count != camera_count &&
+  if (s->count != 0U && camera_recent && s->count != camera_count &&
       s->valid && s->quality >= QUALITY_MIN) {
     float measured = Clamp((float)s->position * 0.01f - BALL_CAMERA_ZERO_OFFSET_CM,
                            -BALL_MEAS_CLAMP_CM, BALL_MEAS_CLAMP_CM);
@@ -462,16 +466,28 @@ static void UpdateCamera(const CameraSample *s, uint32_t now, uint32_t active)
     return;
   }
 
-  /* Two invalid frames from a live camera can confirm an edge loss before
-   * the general timeout. A broken link alone supplies no direction. */
-  uint32_t invalid_frame = s->online && s->count != camera_count &&
-      (!s->valid || s->quality < QUALITY_MIN) && Age(now, s->received_tick) <= BALL_CONTROL_FRESH_MS;
-  uint32_t side = invalid_frame && seen_any_valid ?
+  /* Use observations from this run. With no new frames, require a pronounced
+   * outward trajectory before initiating a bounded recovery. */
+  uint32_t invalid_frame = camera_recent && s->count != camera_count &&
+      (!s->valid || s->quality < QUALITY_MIN);
+  uint32_t side = seen_any_valid && age_ms <= Age(now, trace_start_tick) ?
       ClassifyLossSide(last_valid_x, last_valid_v, trail_delta_x) : BALL_VISION_LOST_CENTER;
-  uint32_t edge_confirmed = side != BALL_VISION_LOST_CENTER &&
+  uint32_t edge_confirmed = side != BALL_VISION_LOST_CENTER && invalid_frame &&
       age_ms >= BALL_EDGE_LOSS_MS && (uint32_t)(s->count - camera_count) >= 2U;
+  uint32_t prev_lost = ball_vision_lost;
+  uint32_t blind_budget = frame_age < BALL_BLIND_RESCUE_MS;
+  uint32_t edge_latched = blind_budget &&
+      (prev_lost == BALL_VISION_LOST_RIGHT || prev_lost == BALL_VISION_LOST_LEFT);
+  if (edge_latched) {
+    side = prev_lost;
+    edge_confirmed = 1U;
+  } else if (side != BALL_VISION_LOST_CENTER && !camera_recent && blind_budget &&
+             age_ms >= BALL_CONTROL_FRESH_MS &&
+             fabsf(last_valid_v) >= 12.0f && last_valid_x * last_valid_v > 0.0f &&
+             fabsf(trail_delta_x) >= 0.8f && trail_delta_x * last_valid_v > 0.0f) {
+    edge_confirmed = 1U;
+  }
   if (!got_valid && (edge_confirmed || age_ms >= BALL_LOSS_GRACE_MS)) {
-    uint32_t prev_lost = ball_vision_lost;
     if (!edge_confirmed) side = BALL_VISION_LOST_CENTER;
     if (prev_lost == BALL_VISION_OK) ball_vision_lost_events++;
     ball_vision_lost = side;
@@ -583,7 +599,6 @@ static float ComputeLaunchFeedforward(uint32_t now, float dt, uint32_t cur_line_
   if (!ball_launch_comp_enable || cur_line_state != 1U || line_bench_active) {
     ball_launch_ff_deg = 0.0f;
     ball_accel_ff_deg = 0.0f;
-    ball_total_ff_deg = 0.0f;
     return 0.0f;
   }
 
@@ -635,9 +650,7 @@ static float ComputeLaunchFeedforward(uint32_t now, float dt, uint32_t cur_line_
   } else {
     total_ff = kick + accel_ff;
   }
-  total_ff = Clamp(total_ff, -6.0f, 6.0f);
-  ball_total_ff_deg = total_ff;
-  return total_ff;
+  return Clamp(total_ff, -6.0f, 6.0f);
 }
 
 static void MotorServo(uint32_t now, float urgency)
@@ -725,6 +738,9 @@ static float VisibleBallTilt(float error, float ff, float beam_limit, float dt)
   float feedback_limit = near_limit + blend * (beam_limit - near_limit);
   float pd = Clamp(ball_kv, 1.0f, 12.0f) * (ball_reference_velocity_cm_s - control_speed);
   float correction = Clamp(pd * BALL_TILT_PER_ACCEL, -feedback_limit, feedback_limit);
+  /* Let chassis compensation reinforce active ball feedback only. */
+  ff = (ff * correction > 0.0f) ? Clamp(ff, -fabsf(correction), fabsf(correction)) : 0.0f;
+  ball_total_ff_deg = ff;
   float i_limit = Clamp(ball_ki_limit_cm_s2, 0.0f, 80.0f);
   float integral = Clamp(ball_integral_cm_s2, -i_limit, i_limit);
   float requested = correction + integral * BALL_TILT_PER_ACCEL + ff;
@@ -875,6 +891,7 @@ void BallBeam_Task(uint32_t now)
   }
 
   float ff_tilt_deg = ComputeLaunchFeedforward(now, dt, cur_line_state);
+  ball_total_ff_deg = 0.0f;
 
   if (ball_stage == BALL_FAULT) return;
 
@@ -936,16 +953,17 @@ void BallBeam_Task(uint32_t now)
                     Clamp((fabsf(speed) - 8.0f) / 14.0f, 0.0f, 1.0f));
     /* Look ahead only when the ball is escaping. When it is returning,
      * leave the existing approach and early braking law in charge. */
-    if (error * speed < 0.0f)
+    if (error * speed < 0.0f) {
+      urgency = fmaxf(urgency, Clamp((fabsf(error) - 0.6f) / 1.4f, 0.0f, 1.0f));
       error -= Clamp(0.055f * speed * urgency, -1.5f, 1.5f);
+    }
     raw_tilt = VisibleBallTilt(error, ff_tilt_deg, beam_lim, dt);
   } else if (ball_vision_lost == BALL_VISION_OK && sample.online && seen_any_valid &&
              Age(now, sample_tick) <= BALL_FRAME_HOLD_MS) {
     raw_tilt = ball_tilt_target_deg;
   } else {
-    /* Keep the learned trim and measured chassis compensation while vision
-     * is uncertain. Do not use an extrapolated ball position to chase an end. */
-    raw_tilt = ball_integral_cm_s2 * BALL_TILT_PER_ACCEL + ff_tilt_deg;
+    /* With neither a trusted ball nor a known end, keep only learned trim. */
+    raw_tilt = ball_integral_cm_s2 * BALL_TILT_PER_ACCEL;
     beam_slew = fminf(beam_slew, 20.0f);
   }
 

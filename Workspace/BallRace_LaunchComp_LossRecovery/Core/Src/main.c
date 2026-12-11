@@ -73,7 +73,7 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-#define STEPPER_FIRMWARE_VERSION 2026121104U
+#define STEPPER_FIRMWARE_VERSION 2026121105U
 volatile uint32_t stepper_firmware_version = STEPPER_FIRMWARE_VERSION;
 volatile uint32_t stepper_uptime_ms;
 const BallBeamCalibration ball_calibration = {
