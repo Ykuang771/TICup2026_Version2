@@ -68,10 +68,11 @@ volatile uint32_t ball_slip_reanchors = 0U;
  * uses negative tilt (ball_launch_sign = -1.0f) to lift the rear end. */
 volatile uint32_t ball_launch_comp_enable = 1U;
 volatile float ball_launch_sign = -1.0f;
-volatile float ball_launch_kick_deg = 1.6f;
-volatile uint32_t ball_launch_ramp_ms = 100U;
-volatile uint32_t ball_launch_hold_ms = 1000U;
-volatile uint32_t ball_launch_decay_ms = 600U;
+volatile float ball_launch_kick_deg = 1.8f;
+volatile uint32_t ball_launch_pre_delay_ms = 160U; /* Start pre-tilting right after 160 ms driver energize, 160 ms before wheels move */
+volatile uint32_t ball_launch_ramp_ms = 120U;
+volatile uint32_t ball_launch_hold_ms = 550U;
+volatile uint32_t ball_launch_decay_ms = 450U;
 volatile float ball_accel_ff_gain = 1.45f;
 volatile float ball_brake_ff_gain = 1.35f;
 volatile float ball_brake_pre_tilt_deg = 2.0f;
@@ -634,8 +635,12 @@ static float ComputeLaunchFeedforward(uint32_t now, float dt, uint32_t cur_line_
 
   uint32_t rphase = line_race_phase;
   if (cur_line_state == 1U) {
-    /* Trigger launch pre-tilt the moment wheels break static friction, not while stalled. */
-    if (launch_armed && raw_speed_cm_s >= 0.8f) {
+    /* Chassis holds stationary for 320 ms after RUN:
+     * - 0..160 ms: stepper driver energizes cleanly at 0 deg.
+     * - 160..320 ms: beam pre-tilts toward -1.5 deg before wheels start moving.
+     * This eliminates the 350 ms phase lag that previously let the ball surge uphill. */
+    if (launch_armed &&
+        (raw_speed_cm_s >= 0.8f || Age(now, launch_start_tick) >= ball_launch_pre_delay_ms)) {
       launch_armed = 0U;
       launch_active = 1U;
       launch_start_tick = now;
@@ -877,7 +882,8 @@ void BallBeam_Task(uint32_t now)
     } else {
       finish_settle_tick = 0U;
     }
-    if (held_ms >= BALL_FINISH_MAX_MS ||
+    uint32_t lost_finish = (ball_vision_lost != BALL_VISION_OK && ball_lost_ms >= 1000U);
+    if (held_ms >= BALL_FINISH_MAX_MS || lost_finish ||
         (held_ms >= BALL_FINISH_MIN_MS && finish_settle_tick != 0U &&
          Age(now, finish_settle_tick) >= BALL_FINISH_SETTLE_MS)) {
       finish_hold_active = 0U;
@@ -957,7 +963,8 @@ void BallBeam_Task(uint32_t now)
      * gentle +/-2.0 deg nudge to coax the ball back into view. */
     float mild_ff = Clamp(ff_tilt_deg * 0.5f, -2.5f, 2.5f);
     float probe = 0.0f;
-    if (ball_lost_ms >= BALL_CENTER_PROBE_MS) {
+    /* Never blind-probe during stationary finish settle (would tilt an already-settled ball). */
+    if (!finish_hold_active && ball_lost_ms >= BALL_CENTER_PROBE_MS) {
       float side_hint = last_valid_x + Clamp(last_valid_v * 0.12f, -3.0f, 3.0f);
       probe = (side_hint >= 0.0f) ? -BALL_CENTER_PROBE_DEG : BALL_CENTER_PROBE_DEG;
     }

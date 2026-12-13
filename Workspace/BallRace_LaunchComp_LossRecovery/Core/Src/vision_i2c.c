@@ -132,6 +132,8 @@ void HAL_I2C_ErrorCallback(I2C_HandleTypeDef *bus)
   /* NACK after the dummy read reply is the normal end of a master read. */
   if (!rx_active && bus->ErrorCode == HAL_I2C_ERROR_AF) return;
   vision_bus_errors++;
+  /* STM32F407 I2C2 requires a fast RCC reset after BERR/OVR to clear internal
+   * shift-register / BUSY latch before the next camera frame (~25 ms later). */
   recover_pending = 1U;
 }
 
@@ -152,7 +154,7 @@ void VisionI2C_Task(void)
   if (__HAL_I2C_GET_FLAG(&hi2c2, I2C_FLAG_BUSY))
   {
     if (!busy_tracking) { busy_tracking = 1U; busy_tick = now; }
-    else if ((now - busy_tick) >= 150U && (now - last_reset_tick) >= 300U)
+    else if ((now - busy_tick) >= 100U && (now - last_reset_tick) >= 200U)
     {
       recover_pending = 1U;
       busy_tracking = 0U;

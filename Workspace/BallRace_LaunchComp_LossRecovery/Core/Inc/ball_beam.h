@@ -68,6 +68,7 @@ extern volatile uint32_t ball_motor_slip_recoveries, ball_slip_reanchors;
 extern volatile uint32_t ball_launch_comp_enable;
 extern volatile float ball_launch_sign;
 extern volatile float ball_launch_kick_deg;
+extern volatile uint32_t ball_launch_pre_delay_ms;
 extern volatile uint32_t ball_launch_ramp_ms, ball_launch_hold_ms, ball_launch_decay_ms;
 extern volatile float ball_accel_ff_gain, ball_brake_ff_gain, ball_brake_pre_tilt_deg;
 extern volatile float ball_accel_ff_deadband_cm_s2, ball_accel_ff_max_deg;

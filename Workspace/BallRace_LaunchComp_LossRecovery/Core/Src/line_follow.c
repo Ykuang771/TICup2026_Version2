@@ -8,14 +8,15 @@
 #define LOST_MS 100U
 #define ALL_BLACK_MS 60U
 #define PWM_STEP 4U
-#define LAUNCH_SOFT_MS 2800U
+#define LAUNCH_PRE_TILT_HOLD_MS 320U /* Hold chassis 320 ms on RUN: 160 ms stepper energize + 160 ms beam pre-tilt */
+#define LAUNCH_SOFT_MS 3120U
 #define LAUNCH_PRELOAD_PWM 120U
 #define LAUNCH_BASE_STEP 2U
 #define LAUNCH_STEER_STEP 20U
 #define RACE_TRACK_MAX_PWM 360U
 #define RACE_ACCEL_STEP 4U
 #define STRAIGHT_ACCEL_STEP 4U
-#define FIRST_STRAIGHT_COLD_BOOST_MS 3000U
+#define FIRST_STRAIGHT_COLD_BOOST_MS 3320U
 #define RACE_DECEL_STEP 5U
 #define APPROACH_DECEL_STEP 6U
 #define RACE_ERROR_FAST_X1000 1500U
@@ -519,6 +520,15 @@ void LineFollow_Task(void)
     line_race_elapsed_ms = now - race_start_tick;
     if (line_race_phase == RACE_BRAKE) { race_check_stopped(now); return; }
     if (line_race_elapsed_ms >= RACE_TIMEOUT_MS) { stop(8U); return; }
+    if (line_race_elapsed_ms < LAUNCH_PRE_TILT_HOLD_MS)
+    {
+      /* Keep wheels stationary while stepper energizes (160 ms) and pre-tilts beam (160 ms). */
+      line_left_target = line_right_target = 0U;
+      Wheel_DriveForward(0U, 0U);
+      control_tick = now;
+      seen_frame = gray_scan_count;
+      return;
+    }
   }
   if (!fresh) { stop(2U); return; }
 
