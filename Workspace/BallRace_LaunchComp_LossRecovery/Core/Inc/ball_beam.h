@@ -3,12 +3,17 @@
 #include <stdint.h>
 
 /* Verified hardware calibration for this mechanism.
- * Positive beam angle accelerates the ball toward camera-positive centimetres. */
+ * Positive beam angle accelerates the ball toward camera-positive centimetres.
+ * 3-point physical travel measured 2026-12-13: -239.0 deg down, +592.4 deg up.
+ * Asymmetric software hard safety bounds keep generous margin (-190..+520 deg)
+ * while dynamic control stays gentle around the learned physical level bias. */
 #define BALL_CALIBRATION_VERIFIED       15U
 #define BALL_MOTOR_TO_BALL_SIGN         1
 #define BALL_MOTOR_DEG_PER_BEAM_DEG     19.0f
 #define BALL_BACKLASH_MOTOR_DEG         0.0f
-#define BALL_MOTOR_LIMIT_DEG            260.0f
+#define BALL_MOTOR_MIN_LIMIT_DEG        (-190.0f)
+#define BALL_MOTOR_MAX_LIMIT_DEG        520.0f
+#define BALL_MOTOR_LIMIT_DEG            BALL_MOTOR_MAX_LIMIT_DEG
 #define BALL_MAX_STEP_HZ                450U
 #define BALL_LEVEL_MOTOR_OFFSET_DEG     53.00f
 #define BALL_CAMERA_ZERO_OFFSET_CM      0.0f
@@ -57,14 +62,14 @@ extern volatile float ball_kp, ball_kv, ball_vel_limit_cm_s;
 extern volatile float ball_ki_dist, ball_ki_limit_cm_s2;
 extern volatile float ball_beam_limit_deg, ball_beam_slew_deg_s, ball_motor_servo_gain;
 extern volatile uint32_t ball_motor_up_max_hz, ball_motor_down_max_hz;
-extern volatile uint32_t ball_motor_slip_recoveries;
+extern volatile uint32_t ball_motor_slip_recoveries, ball_slip_reanchors;
 
 /* Tunable launch feedforward parameters (read/write via ST-Link). */
 extern volatile uint32_t ball_launch_comp_enable;
 extern volatile float ball_launch_sign;
 extern volatile float ball_launch_kick_deg;
 extern volatile uint32_t ball_launch_ramp_ms, ball_launch_hold_ms, ball_launch_decay_ms;
-extern volatile float ball_accel_ff_gain, ball_brake_ff_gain;
+extern volatile float ball_accel_ff_gain, ball_brake_ff_gain, ball_brake_pre_tilt_deg;
 extern volatile float ball_accel_ff_deadband_cm_s2, ball_accel_ff_max_deg;
 extern volatile float ball_wheel_counts_per_cm;
 extern volatile float ball_edge_loss_cm, ball_edge_hint_cm;
@@ -76,6 +81,8 @@ extern volatile float ball_launch_ff_deg, ball_accel_ff_deg, ball_total_ff_deg;
 
 #define BALL_TRACE_CAPACITY 400U
 #define BALL_TRACE_FLASH_ADDR 0x080E0000U
+#define BALL_TRACE_FLASH_SLOTS 8U
+#define BALL_TRACE_FLASH_SLOT_SIZE 0x4000U /* 16 KB per lap inside 128 KB Sector 11 */
 #define BALL_TRACE_FLASH_MAGIC 0x42545232U /* "BTR2" */
 typedef struct {
   uint32_t t_ms;
@@ -106,7 +113,7 @@ typedef struct {
   uint32_t reserved;
 } BallTraceHeader;
 
-extern volatile uint32_t ball_trace_count, ball_trace_saved_ok;
+extern volatile uint32_t ball_trace_count, ball_trace_saved_ok, ball_trace_last_slot;
 extern BallTraceSample ball_trace[BALL_TRACE_CAPACITY];
 
 void BallBeam_Init(uint32_t now);

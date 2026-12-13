@@ -30,8 +30,10 @@
 /* Clockwise: B at 244, C at 500, D at 744. The D-A segment is a bend. */
 #define SECOND_STRAIGHT_START_PERMILLE 520U
 #define SECOND_STRAIGHT_END_PERMILLE 720U
-#define MEASURED_APPROACH_PERMILLE 940U
-#define ESTIMATED_APPROACH_PERMILLE 920U
+#define MEASURED_APPROACH_PERMILLE 900U
+#define ESTIMATED_APPROACH_PERMILLE 880U
+#define APPROACH_START_PWM 215U
+#define APPROACH_END_PWM 135U
 #define MEASURED_A_ARM_PERMILLE 900U
 #define A_IMMEDIATE_BRAKE_PERMILLE 920U
 #define CALIBRATED_A_ARM_PERMILLE 980U
@@ -45,7 +47,9 @@
 #define RACE_TIMEOUT_MS 38000U
 #define BRAKE_MIN_MS 120U
 #define BRAKE_QUIET_MS 80U
-#define BRAKE_TIMEOUT_MS 600U
+#define BRAKE_TIMEOUT_MS 1800U
+#define SOFT_BRAKE_STEP_PWM 6U
+#define SOFT_BRAKE_CUTOFF_CPS 200U
 
 /* Leave at zero to estimate the course on the first timed run. */
 #ifndef LINE_RACE_LAP_REFERENCE_COUNTS
@@ -71,7 +75,7 @@ volatile uint32_t line_race_min_lap_ms = 16000U, line_race_stop_offset_counts;
 volatile uint32_t line_race_fast_pwm = 265U, line_race_curve_pwm = 255U;
 volatile uint32_t line_race_return_curve_pwm = 245U;
 volatile uint32_t line_race_first_pwm = 265U;
-volatile uint32_t line_race_finish_pwm = 200U;
+volatile uint32_t line_race_finish_pwm = 165U;
 volatile uint32_t line_race_a_mask, line_race_a_ms, line_race_a_armed;
 volatile uint32_t line_race_progress_counts, line_race_progress_permille;
 volatile uint32_t line_race_estimated_counts;
@@ -87,7 +91,8 @@ static uint32_t lap_reference, a_first_counts, a_first_tick, a_first_mask, offse
 static uint32_t calibrated_brake_at, calibrated_a_arm_at, measured_approach_at;
 static uint32_t first_bend_ms, first_bend_counts;
 static uint32_t lap_samples[3], lap_sample_count, next_lap_sample;
-static uint32_t brake_tick, quiet_tick, brake_fault;
+static uint32_t brake_tick, quiet_tick, brake_fault, brake_step_tick;
+static uint32_t brake_left_pwm, brake_right_pwm;
 static int64_t race_left_start, race_right_start, brake_left, brake_right;
 
 typedef struct { uint32_t raw, stable, tick, released; } Key;
@@ -222,19 +227,50 @@ static void race_start(uint32_t now)
 
 static void race_brake(uint32_t now, uint32_t fault)
 {
-  Wheel_DriveBrake();
   line_race_brake_counts = line_race_progress_counts;
-  line_left_target = line_right_target = 0U;
   line_race_a_armed = 0U;
   line_race_phase = RACE_BRAKE;
   brake_fault = fault;
-  brake_tick = quiet_tick = now;
+  brake_tick = quiet_tick = brake_step_tick = now;
   brake_left = wheel_left_position;
   brake_right = wheel_right_position;
+  if (fault != 0U)
+  {
+    Wheel_DriveBrake();
+    brake_left_pwm = brake_right_pwm = 0U;
+    line_left_target = line_right_target = 0U;
+  }
+  else
+  {
+    /* Gentle ramp-down coast stop instead of TB6612 short-brake slam,
+     * drastically cutting finish deceleration shock on the steel ball. */
+    brake_left_pwm = line_left_target;
+    brake_right_pwm = line_right_target;
+  }
 }
 
 static void race_check_stopped(uint32_t now)
 {
+  if (brake_fault == 0U && (brake_left_pwm > 0U || brake_right_pwm > 0U))
+  {
+    uint64_t l_spd = magnitude(wheel_left_counts_per_second);
+    uint64_t r_spd = magnitude(wheel_right_counts_per_second);
+    if (l_spd <= SOFT_BRAKE_CUTOFF_CPS && r_spd <= SOFT_BRAKE_CUTOFF_CPS)
+    {
+      brake_left_pwm = brake_right_pwm = 0U;
+      line_left_target = line_right_target = 0U;
+      Wheel_DriveForward(0U, 0U);
+    }
+    else if ((now - brake_step_tick) >= CONTROL_MS)
+    {
+      brake_step_tick = now;
+      brake_left_pwm = brake_left_pwm > SOFT_BRAKE_STEP_PWM ? brake_left_pwm - SOFT_BRAKE_STEP_PWM : 0U;
+      brake_right_pwm = brake_right_pwm > SOFT_BRAKE_STEP_PWM ? brake_right_pwm - SOFT_BRAKE_STEP_PWM : 0U;
+      line_left_target = brake_left_pwm;
+      line_right_target = brake_right_pwm;
+      Wheel_DriveForward(brake_left_pwm, brake_right_pwm);
+    }
+  }
   if (brake_left != wheel_left_position || brake_right != wheel_right_position)
   {
     brake_left = wheel_left_position;
@@ -242,6 +278,7 @@ static void race_check_stopped(uint32_t now)
     quiet_tick = now;
   }
   if ((now - brake_tick) >= BRAKE_TIMEOUT_MS) { stop(10U); return; }
+  if (brake_left_pwm > 0U || brake_right_pwm > 0U) return;
   if ((now - brake_tick) < BRAKE_MIN_MS || (now - quiet_tick) < BRAKE_QUIET_MS) return;
   line_race_stopped_counts = race_distance();
   if (brake_fault) { stop(brake_fault); return; }
@@ -314,7 +351,25 @@ static uint32_t race_update(uint32_t now, uint32_t mask, uint32_t count,
     }
   }
   if (line_race_phase == RACE_APPROACH || line_race_phase == RACE_OFFSET)
-    *base = line_race_finish_pwm;
+  {
+    /* Smooth airplane-landing ramp-down from 215 -> 135 permille across the
+     * final ~10% of the lap so the car arrives at A slowly with minimal shock. */
+    uint32_t target_stop = calibrated_brake_at != 0U ? calibrated_brake_at : reference;
+    uint32_t start_at = lap_reference != 0U ? measured_approach_at :
+        (uint32_t)(((uint64_t)reference * ESTIMATED_APPROACH_PERMILLE + 999U) / 1000U);
+    if (target_stop > start_at + 100U && line_race_progress_counts >= start_at)
+    {
+      uint32_t span = target_stop - start_at;
+      uint32_t done = line_race_progress_counts - start_at;
+      if (done > span) done = span;
+      *base = APPROACH_START_PWM -
+              (uint32_t)(((uint64_t)(APPROACH_START_PWM - APPROACH_END_PWM) * done) / span);
+    }
+    else
+    {
+      *base = line_race_finish_pwm;
+    }
+  }
 
   uint32_t measured_a_window = calibrated_brake_at != 0U ?
       line_race_progress_counts >= calibrated_a_arm_at : progress >= MEASURED_A_ARM_PERMILLE;
