@@ -255,9 +255,8 @@ void RaceDisplay_Task(void)
     }
     uint32_t state = line_state;
     uint32_t fault = line_fault;
-    uint32_t live_ms = (line_q4_mode && line_q4_pass_b_ms != 0U) ? line_q4_pass_b_ms : line_race_elapsed_ms;
     uint32_t centis = state == 3U ? line_race_lap_ms / 10U :
-                      state == 1U ? live_ms / 10U : 0U;
+                      state == 1U ? line_race_elapsed_ms / 10U : 0U;
     uint32_t bstage = ball_stage;
     uint32_t blost = ball_vision_lost;
     int32_t pos_d = (int32_t)(ball_position_cm * 10.0f);

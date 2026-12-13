@@ -24,6 +24,14 @@ extern volatile uint32_t stepper_firmware_version;
 #define BALL_FINISH_MAX_MS      5000U
 #define BALL_FINISH_ERR_CM      0.40f
 #define BALL_FINISH_VEL_CM_S    0.80f
+/* Q4 fast stop-and-release: settle ball briefly, then drive beam cleanly back to
+ * physical level 0.0 deg (~0.1 s) before releasing stepper power so ball never rolls off. */
+#define BALL_Q4_FINISH_MIN_MS    140U
+#define BALL_Q4_FINISH_SETTLE_MS 160U
+#define BALL_Q4_FINISH_MAX_MS    450U
+#define BALL_Q4_LEVEL_MAX_MS     450U
+#define BALL_Q4_FINISH_ERR_CM    0.50f
+#define BALL_Q4_FINISH_VEL_CM_S  0.85f
 #define BALL_REANCHOR_MAX_CNT   4U
 #define BALL_STICTION_WAIT_MS   140U
 #define BALL_STICTION_TILT_DEG  0.55f
@@ -71,8 +79,8 @@ volatile float ball_launch_sign = -1.0f;
 volatile float ball_launch_kick_deg = 1.8f;
 volatile uint32_t ball_launch_pre_delay_ms = 160U; /* Start pre-tilting right after 160 ms driver energize, 160 ms before wheels move */
 volatile uint32_t ball_launch_ramp_ms = 120U;
-volatile uint32_t ball_launch_hold_ms = 550U;
-volatile uint32_t ball_launch_decay_ms = 450U;
+volatile uint32_t ball_launch_hold_ms = 650U;
+volatile uint32_t ball_launch_decay_ms = 900U; /* Gentle tail covers 1.6..2.3 s ramp up to 30 cm/s */
 volatile float ball_accel_ff_gain = 1.45f;
 volatile float ball_brake_ff_gain = 1.35f;
 volatile float ball_brake_pre_tilt_deg = 2.0f;
@@ -120,6 +128,7 @@ static uint32_t prev_line_state, prev_race_phase;
 static uint32_t launch_armed, launch_active, launch_start_tick;
 static uint32_t brake_ff_active, brake_ff_start_tick, brake_ff_decay_tick;
 static uint32_t finish_hold_active, finish_hold_tick, finish_settle_tick;
+static uint32_t finish_level_active, finish_level_tick;
 static uint32_t stiction_tick, stiction_active;
 static int32_t stiction_dir;
 static uint32_t trace_start_tick, trace_sample_tick;
@@ -398,7 +407,7 @@ void BallBeam_Init(uint32_t now)
   uncompensated_target = backlash_offset = 0.0f;
   prev_line_state = line_state;
   prev_race_phase = line_race_phase;
-  launch_armed = launch_active = finish_hold_active = 0U;
+  launch_armed = launch_active = finish_hold_active = finish_level_active = 0U;
   brake_ff_active = 0U;
   last_raw_abs_deg = absolute_relative_deg;
   launch_start_tick = finish_hold_tick = finish_settle_tick = brake_ff_start_tick = brake_ff_decay_tick = now;
@@ -680,25 +689,32 @@ static float ComputeLaunchFeedforward(uint32_t now, float dt, uint32_t cur_line_
     }
   }
   if (brake_ff_active) {
-    float bmag = Clamp(fabsf(ball_brake_pre_tilt_deg), 0.0f, fabsf(ball_beam_limit_deg));
+    float bmag = line_q4_mode ? 1.15f : Clamp(fabsf(ball_brake_pre_tilt_deg), 0.0f, fabsf(ball_beam_limit_deg));
     uint32_t belapsed = Age(now, brake_ff_start_tick);
-    float bkick = -sign * bmag * Clamp((float)belapsed / 120.0f, 0.0f, 1.0f);
-    if (brake_ff_decay_tick == 0U && raw_speed_cm_s < 1.5f) {
+    float bkick = -sign * bmag * Clamp((float)belapsed / 100.0f, 0.0f, 1.0f);
+    float cut_spd = line_q4_mode ? 2.5f : 1.5f;
+    uint32_t decay_win = line_q4_mode ? 80U : 350U;
+    if (brake_ff_decay_tick == 0U && (raw_speed_cm_s < cut_spd || cur_line_state == 3U)) {
       brake_ff_decay_tick = now;
     }
     if (brake_ff_decay_tick != 0U) {
       uint32_t dms = Age(now, brake_ff_decay_tick);
-      if (dms >= 350U) {
+      if (dms >= decay_win) {
         brake_ff_active = 0U;
         bkick = 0.0f;
       } else {
-        bkick *= 1.0f - (float)dms / 350.0f;
+        bkick *= 1.0f - (float)dms / (float)decay_win;
       }
     }
     kick = bkick;
   } else if (rphase == 3U) {
-    /* Subtle positive pre-tilt during gradual finish approach deceleration. */
-    kick = -sign * 0.45f;
+    /* Subtle positive pre-tilt during gradual approach deceleration;
+     * in Q4, pre-lift gently to +1.0 deg in the last ~10 cm before stop. */
+    float pre = 0.45f;
+    if (line_q4_mode && line_race_progress_counts + 700U >= line_q4_brake_after_b_counts) {
+      pre = 1.00f;
+    }
+    kick = -sign * pre;
   }
   ball_launch_ff_deg = kick;
 
@@ -852,6 +868,7 @@ void BallBeam_Task(uint32_t now)
     launch_armed = 1U;
     launch_active = 0U;
     finish_hold_active = 0U;
+    finish_level_active = 0U;
     launch_start_tick = now;
     LockAndActivate(&sample, now);
   } else if ((cur_line_state == 0U && prev_line_state != 0U) ||
@@ -860,33 +877,58 @@ void BallBeam_Task(uint32_t now)
     launch_armed = 0U;
     launch_active = 0U;
     finish_hold_active = 0U;
+    finish_level_active = 0U;
     ResetToIdle();
     SaveTraceToFlash(cur_line_state);
   } else if (cur_line_state == 3U && prev_line_state != 3U) {
-    /* Lap finished cleanly at A: actively settle the ball onto locked target before releasing. */
+    /* Lap finished cleanly: actively settle the ball onto locked target before releasing. */
     launch_armed = 0U;
     launch_active = 0U;
     finish_hold_active = 1U;
+    finish_level_active = 0U;
     finish_hold_tick = now;
     finish_settle_tick = 0U;
+    if (line_q4_mode) {
+      /* Bleed off deceleration bias integral so stationary beam returns naturally to 0 deg. */
+      ball_integral_cm_s2 *= 0.25f;
+    }
   }
   prev_line_state = cur_line_state;
 
   if (finish_hold_active) {
     uint32_t held_ms = Age(now, finish_hold_tick);
+    uint32_t min_ms = line_q4_mode ? BALL_Q4_FINISH_MIN_MS : BALL_FINISH_MIN_MS;
+    uint32_t settle_ms = line_q4_mode ? BALL_Q4_FINISH_SETTLE_MS : BALL_FINISH_SETTLE_MS;
+    uint32_t max_ms = line_q4_mode ? BALL_Q4_FINISH_MAX_MS : BALL_FINISH_MAX_MS;
+    float err_th = line_q4_mode ? BALL_Q4_FINISH_ERR_CM : BALL_FINISH_ERR_CM;
+    float vel_th = line_q4_mode ? BALL_Q4_FINISH_VEL_CM_S : BALL_FINISH_VEL_CM_S;
     uint32_t settled = (ball_vision_lost == BALL_VISION_OK &&
-                        fabsf(ball_reference_cm - ball_position_cm) <= BALL_FINISH_ERR_CM &&
-                        fabsf(ball_velocity_cm_s) <= BALL_FINISH_VEL_CM_S);
+                        fabsf(ball_reference_cm - ball_position_cm) <= err_th &&
+                        fabsf(ball_velocity_cm_s) <= vel_th);
     if (settled) {
       if (finish_settle_tick == 0U) finish_settle_tick = now;
     } else {
       finish_settle_tick = 0U;
     }
     uint32_t lost_finish = (ball_vision_lost != BALL_VISION_OK && ball_lost_ms >= 1000U);
-    if (held_ms >= BALL_FINISH_MAX_MS || lost_finish ||
-        (held_ms >= BALL_FINISH_MIN_MS && finish_settle_tick != 0U &&
-         Age(now, finish_settle_tick) >= BALL_FINISH_SETTLE_MS)) {
+    if (held_ms >= max_ms || lost_finish ||
+        (held_ms >= min_ms && finish_settle_tick != 0U &&
+         Age(now, finish_settle_tick) >= settle_ms)) {
       finish_hold_active = 0U;
+      if (line_q4_mode && fabsf(ball_motor_angle_deg) > 2.5f) {
+        /* Briefly drive beam cleanly back to level 0.0 deg (~100 ms) before power-off. */
+        finish_level_active = 1U;
+        finish_level_tick = now;
+        ball_integral_cm_s2 = 0.0f;
+      } else {
+        ResetToIdle();
+        SaveTraceToFlash(3U);
+      }
+    }
+  }
+  if (finish_level_active) {
+    if (fabsf(ball_motor_angle_deg) <= 2.5f || Age(now, finish_level_tick) >= BALL_Q4_LEVEL_MAX_MS) {
+      finish_level_active = 0U;
       ResetToIdle();
       SaveTraceToFlash(3U);
     }
@@ -932,7 +974,9 @@ void BallBeam_Task(uint32_t now)
   float bias_deg = ball_integral_cm_s2 * (RAD_TO_DEG / BALL_K_CM_S2_RAD);
   float raw_tilt;
 
-  if (ball_vision_lost == BALL_VISION_LOST_RIGHT || ball_vision_lost == BALL_VISION_LOST_LEFT) {
+  if (finish_level_active) {
+    raw_tilt = 0.0f;
+  } else if (ball_vision_lost == BALL_VISION_LOST_RIGHT || ball_vision_lost == BALL_VISION_LOST_LEFT) {
     /* Ball is truly pinned at far end (strong edge evidence): climb smoothly from
      * 3.0 -> 7.5 deg relative to learned level bias; if still unseen past 1.5 s,
      * deepen gently up to 9.5 deg to break end stiction while keeping bias frozen. */

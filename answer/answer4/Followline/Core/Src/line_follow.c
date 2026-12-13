@@ -50,7 +50,9 @@
 #define BRAKE_QUIET_MS 80U
 #define BRAKE_TIMEOUT_MS 1800U
 #define SOFT_BRAKE_STEP_PWM 6U
-#define SOFT_BRAKE_CUTOFF_CPS 200U
+#define Q4_APPROACH_END_PWM 145U /* Keep brisk glide into stop so total run+stop stays ~7.1 s (<=8 s) */
+#define Q4_SOFT_BRAKE_STEP_PWM 6U
+#define SOFT_BRAKE_CUTOFF_CPS 180U
 
 /* Leave at zero to estimate the course on the first timed run. */
 #ifndef LINE_RACE_LAP_REFERENCE_COUNTS
@@ -75,7 +77,7 @@ volatile uint32_t line_race_lap_reference_counts = LINE_RACE_LAP_REFERENCE_COUNT
 volatile uint32_t line_race_min_lap_ms = 16000U, line_race_stop_offset_counts;
 volatile uint32_t line_race_fast_pwm = 265U, line_race_curve_pwm = 255U;
 volatile uint32_t line_race_return_curve_pwm = 245U;
-volatile uint32_t line_race_first_pwm = 280U; /* Gentle mid-straight cruise lift for <=8s AB margin */
+volatile uint32_t line_race_first_pwm = 320U; /* Smooth ~30.5 cm/s cruise: keeps <=1 cm tracking and ~7.4 s stop */
 volatile uint32_t line_race_finish_pwm = 165U;
 volatile uint32_t line_race_a_mask, line_race_a_ms, line_race_a_armed;
 volatile uint32_t line_race_progress_counts, line_race_progress_permille;
@@ -84,13 +86,14 @@ volatile uint32_t line_race_last_lap_counts, line_race_approach_ms;
 /* The 2600-count setting still overshot by about 30 cm on the measured lap. */
 volatile uint32_t line_race_stop_advance_counts = 4900U;
 volatile uint32_t line_race_brake_counts, line_race_stopped_counts, line_race_odom_stop;
-/* Measured on 2026120431 live runs: 42219 counts / 614.2 cm = 68.74 counts/cm.
- * - AB straight (150 cm) => 10310 counts: latch official AB pass time immediately.
- * - 165 cm (15 cm past B) => 11340 counts: begin gentle coast brake + ball settle
- *   so zero braking shock occurs inside the A-B scoring zone. */
+/* Calibrated for <= 8 s total (including stop + level return):
+ * - Soft launch (LAUNCH_BASE_STEP=2) + 315 cruise up to 8850 counts (~129 cm, ~5.3 s).
+ * - Linear approach deceleration: 8850 -> 11200 counts (~34 cm), PWM 315 -> 145 (~1.4 s).
+ * - Pass B latch: 11050 counts; final coast-stop: 11200 counts (~7.1 s total). */
 volatile uint32_t line_q4_mode = 1U;
-volatile uint32_t line_q4_pass_b_counts = 10310U;
-volatile uint32_t line_q4_brake_after_b_counts = 11340U;
+volatile uint32_t line_q4_approach_counts = 9000U;
+volatile uint32_t line_q4_pass_b_counts = 11050U;
+volatile uint32_t line_q4_brake_after_b_counts = 11200U;
 volatile uint32_t line_q4_pass_b_ms = 0U;
 volatile uint32_t line_q4_timeout_ms = 14000U;
 static uint32_t control_tick, seen_frame, bad_tick, bad_kind, have_error;
@@ -274,9 +277,10 @@ static void race_check_stopped(uint32_t now)
     }
     else if ((now - brake_step_tick) >= CONTROL_MS)
     {
+      uint32_t step = line_q4_mode ? Q4_SOFT_BRAKE_STEP_PWM : SOFT_BRAKE_STEP_PWM;
       brake_step_tick = now;
-      brake_left_pwm = brake_left_pwm > SOFT_BRAKE_STEP_PWM ? brake_left_pwm - SOFT_BRAKE_STEP_PWM : 0U;
-      brake_right_pwm = brake_right_pwm > SOFT_BRAKE_STEP_PWM ? brake_right_pwm - SOFT_BRAKE_STEP_PWM : 0U;
+      brake_left_pwm = brake_left_pwm > step ? brake_left_pwm - step : 0U;
+      brake_right_pwm = brake_right_pwm > step ? brake_right_pwm - step : 0U;
       line_left_target = brake_left_pwm;
       line_right_target = brake_right_pwm;
       Wheel_DriveForward(brake_left_pwm, brake_right_pwm);
@@ -296,7 +300,8 @@ static void race_check_stopped(uint32_t now)
   if (wheel_left_position == race_left_start || wheel_right_position == race_right_start)
   { stop(11U); return; }
   if (!line_q4_mode && !line_race_odom_stop) race_record_lap();
-  line_race_lap_ms = (line_q4_mode && line_q4_pass_b_ms != 0U) ? line_q4_pass_b_ms : line_race_elapsed_ms;
+  /* For Q4, report full stop time (including deceleration) so displayed time is strictly conservative. */
+  line_race_lap_ms = line_race_elapsed_ms;
   stop(0U);
   line_state = 3U;
   line_race_phase = RACE_DONE;
@@ -321,8 +326,9 @@ static uint32_t race_update(uint32_t now, uint32_t mask, uint32_t count,
   }
   if (line_q4_mode)
   {
-    /* Q4 (AB straight): keep smooth straight speed across B, freeze timer at 150 cm,
-     * then start gentle coast brake 15 cm past B so the car stops cleanly past B. */
+    /* Q4 (AB straight <= 8 s): brisk mid-straight cruise, then early airplane-landing
+     * linear deceleration (290 -> 135 permille across the last ~48 cm) so the car glides
+     * past B slowly and stops cleanly without pitching the steel ball forward. */
     if (line_q4_pass_b_ms == 0U && line_race_progress_counts >= line_q4_pass_b_counts)
     {
       line_q4_pass_b_ms = line_race_elapsed_ms;
@@ -334,6 +340,20 @@ static uint32_t race_update(uint32_t now, uint32_t mask, uint32_t count,
       line_race_odom_stop = 1U;
       race_brake(now, 0U);
       return 1U;
+    }
+    if (line_race_progress_counts >= line_q4_approach_counts &&
+        line_q4_brake_after_b_counts > line_q4_approach_counts + 100U)
+    {
+      line_race_phase = RACE_APPROACH;
+      uint32_t span = line_q4_brake_after_b_counts - line_q4_approach_counts;
+      uint32_t done = line_race_progress_counts - line_q4_approach_counts;
+      if (done > span) done = span;
+      uint32_t start_pwm = line_race_first_pwm;
+      uint32_t end_pwm = Q4_APPROACH_END_PWM;
+      *base = start_pwm > end_pwm
+          ? start_pwm - (uint32_t)(((uint64_t)(start_pwm - end_pwm) * done) / span)
+          : end_pwm;
+      return 0U;
     }
     *straight_boost = (count > 0U && count <= 3U && magnitude(*error) <= STRAIGHT_ERROR_FAST_X1000);
     uint32_t preferred = *straight_boost ? line_race_first_pwm : line_race_curve_pwm;

@@ -29,7 +29,7 @@ extern volatile uint32_t line_race_stop_advance_counts, line_race_brake_counts, 
 extern volatile uint32_t line_race_odom_stop;
 /* Q4 (AB 1.5 m straight <= 8 s) standalone mode controls; reusable under MODE switch. */
 extern volatile uint32_t line_q4_mode;
-extern volatile uint32_t line_q4_pass_b_counts, line_q4_brake_after_b_counts;
+extern volatile uint32_t line_q4_approach_counts, line_q4_pass_b_counts, line_q4_brake_after_b_counts;
 extern volatile uint32_t line_q4_pass_b_ms, line_q4_timeout_ms;
 void LineFollow_Init(void);
 void LineFollow_Task(void);
