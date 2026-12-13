@@ -49,11 +49,11 @@ volatile float ball_last_valid_cm, ball_max_abs_err_cm;
  *   large-excursion overshoot oscillation under 80 Hz lift phase lag.
  * - Dynamic tilt around true physical level stays gentle (+/-5.5 deg normal). */
 volatile float ball_kp = 2.15f;
-volatile float ball_kv = 7.0f;
+volatile float ball_kv = 6.2f;
 volatile float ball_vel_limit_cm_s = 11.5f;
 volatile float ball_ki_dist = 8.5f;
 volatile float ball_ki_limit_cm_s2 = 360.0f;
-volatile float ball_beam_limit_deg = 5.5f;
+volatile float ball_beam_limit_deg = 4.5f;
 volatile float ball_beam_slew_deg_s = 75.0f;
 volatile float ball_motor_servo_gain = 22.0f;
 /* Stay strictly in the proven high-torque low-frequency band (80 Hz up, 160 Hz down). */
@@ -912,12 +912,16 @@ void BallBeam_Task(uint32_t now)
     if (abs_err > ball_max_abs_err_cm) ball_max_abs_err_cm = abs_err;
   }
 
-  /* Keep dynamic control gentle relative to the learned physical level bias:
-   * wide motor limits (-190..+520 deg) absorb upward slip drift without ever
-   * commanding large, ball-disturbing net tilt angles. */
-  float dyn_lim = Clamp(fabsf(ball_beam_limit_deg), 1.5f, 8.5f);
+  /* Asymmetric dynamic tilt bounds matched to asymmetric actuator speed (80 Hz up vs 160 Hz down):
+   * - Lifting (+tilt) up to +4.5 deg is safe because dropping back down runs fast at 160 Hz.
+   * - Pressing down (-tilt) is strictly capped at -3.2 deg (-3.8 deg during launch FF) so the
+   *   beam never falls into a deep negative well that takes 0.8-1.0 s for 80 Hz lift to climb
+   *   out of, eliminating large-excursion ping-pong limit-cycle oscillation. */
+  float dyn_pos_lim = Clamp(fabsf(ball_beam_limit_deg), 1.5f, 8.5f);
+  float dyn_neg_lim = (ff_tilt_deg < -0.60f) ? 3.8f : 3.2f;
+  if (dyn_neg_lim > dyn_pos_lim) dyn_neg_lim = dyn_pos_lim;
   float beam_slew = Clamp(fabsf(ball_beam_slew_deg_s), 15.0f, 100.0f);
-  float abs_min_deg = -9.5f;
+  float abs_min_deg = (ball_vision_lost == BALL_VISION_LOST_RIGHT) ? -8.5f : -4.8f;
   float abs_max_deg = 26.5f;
   float bias_deg = ball_integral_cm_s2 * (RAD_TO_DEG / BALL_K_CM_S2_RAD);
   float raw_tilt;
@@ -926,7 +930,7 @@ void BallBeam_Task(uint32_t now)
     /* Ball is truly pinned at far end (strong edge evidence): climb smoothly from
      * 3.0 -> 7.5 deg relative to learned level bias; if still unseen past 1.5 s,
      * deepen gently up to 9.5 deg to break end stiction while keeping bias frozen. */
-    float max_rescue = Clamp(fabsf(ball_loss_rescue_max_deg), dyn_lim, 9.5f);
+    float max_rescue = Clamp(fabsf(ball_loss_rescue_max_deg), dyn_pos_lim, 9.5f);
     float base_rescue = Clamp(fabsf(ball_loss_rescue_tilt_deg), 0.5f, max_rescue);
     float lost_s = (float)ball_lost_ms * 0.001f;
     float rescue = Clamp(base_rescue + 3.0f * lost_s, base_rescue, max_rescue);
@@ -968,13 +972,14 @@ void BallBeam_Task(uint32_t now)
     float velocity_error = velocity - ball_velocity_cm_s;
 
     /* Steady-state tilt bias integrator: absorbs chassis pitch & upward belt slip
-     * (asymmetric: up to +21.7 deg positive drift, -4.5 deg negative).
+     * (asymmetric: up to +21.7 deg positive drift, -2.7 deg negative so oscillation
+     * never winds bias negative into a deep -7 deg well).
      * During stationary finish settle, gently boost ki (1.8x) to break rolling
      * stiction and bring the ball precisely back onto the locked target. */
     float ki = Clamp(ball_ki_dist, 0.0f, 30.0f);
     if (finish_hold_active) ki *= 1.8f;
     float ki_lim = Clamp(ball_ki_limit_cm_s2, 0.0f, 380.0f);
-    float ki_neg_lim = (ki_lim > 75.0f) ? 75.0f : ki_lim;
+    float ki_neg_lim = (ki_lim > 45.0f) ? 45.0f : ki_lim;
     if (ball_vision_lost == BALL_VISION_OK && fabsf(ff_tilt_deg) <= 0.60f &&
         fabsf(ball_velocity_cm_s) <= 7.0f) {
       if (fabsf(error) > 0.15f) {
@@ -1030,7 +1035,7 @@ void BallBeam_Task(uint32_t now)
       stiction_tilt = (float)stiction_dir * BALL_STICTION_TILT_DEG;
     }
 
-    float dyn_tilt = Clamp(pd_tilt + ff_tilt_deg + stiction_tilt, -dyn_lim, dyn_lim);
+    float dyn_tilt = Clamp(pd_tilt + ff_tilt_deg + stiction_tilt, -dyn_neg_lim, dyn_pos_lim);
     raw_tilt = bias_deg + dyn_tilt;
 
     /* Anti-slapback: while the ball is returning toward target and still >2.5 cm
