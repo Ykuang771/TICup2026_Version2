@@ -14,14 +14,16 @@
 #define WIDTH 128U
 #define PAGES 8U
 #define BALL_STATUS_PAGE 0U
-#define TIMER_FIRST_PAGE 2U
+#define HEADER_FIRST_PAGE 1U
+#define HEADER_PAGES 2U
+#define TIMER_FIRST_PAGE 4U
 #define DIGIT_SCALE 3U
 #define DIGIT_PAGES 3U
-#define TIMER_PAGES (1U + DIGIT_PAGES)
-#define RESULT_PAGES 2U
+#define TOTAL_RENDER_PAGES (1U + HEADER_PAGES + DIGIT_PAGES) /* Page 0, 1..2 (2x mode), 4..6 (3x time) */
 #define PAGE_HEADER_BYTES 7U
-#define REFRESH_MS 200U
+#define REFRESH_MS 180U
 #define TRANSFER_TIMEOUT_MS 30U
+#define BUSY_TIMEOUT_MS 60U
 
 #if OLED_SH1106
 #define COLUMN_OFFSET 2U
@@ -46,9 +48,11 @@ static uint8_t display_wake[] = {0x00, 0x8d, 0x14, 0xaf};
 static uint8_t display_on[] = {0x00, 0xaf};
 static uint8_t packet[PAGE_HEADER_BYTES + WIDTH];
 static uint8_t ball_pixels[WIDTH];
-static uint8_t timer_pixels[TIMER_PAGES + RESULT_PAGES][WIDTH];
+static uint8_t header_pixels[HEADER_PAGES][WIDTH];
+static uint8_t timer_pixels[DIGIT_PAGES][WIDTH];
 static uint8_t address = 0x3cU;
 static uint32_t retry_at = 100U, started_at, pending, page, page_end, wake_at;
+static uint32_t busy_since, fail_streak;
 static uint32_t shown_state = UINT32_MAX, shown_mode = UINT32_MAX, shown_centis, shown_fault, refresh_at;
 static uint32_t shown_ball_stage = UINT32_MAX, shown_ball_lost = UINT32_MAX;
 static int32_t shown_ball_pos_d = INT32_MIN, shown_ball_ref_d = INT32_MIN;
@@ -86,6 +90,24 @@ static void draw_label(uint8_t *pixels, const char *label)
     memcpy(&pixels[x], font[(uint8_t)label[i]], 5U);
 }
 
+static void draw_label_2x(uint8_t pixels[HEADER_PAGES][WIDTH], const char *label)
+{
+  size_t length = strlen(label);
+  if (length > WIDTH / 12U) length = WIDTH / 12U;
+  uint32_t x = (WIDTH - (uint32_t)length * 12U) / 2U;
+  for (size_t i = 0U; i < length; i++, x += 12U)
+    for (uint32_t col = 0U; col < 5U; col++)
+    {
+      uint16_t bits = 0U;
+      uint8_t source = font[(uint8_t)label[i]][col];
+      for (uint32_t row = 0U; row < 7U; row++)
+        if (source & (1U << row)) bits |= (uint16_t)(3U << (2U * row));
+      uint32_t dst = x + 2U * col;
+      pixels[0][dst] = pixels[0][dst + 1U] = (uint8_t)(bits & 0xffU);
+      pixels[1][dst] = pixels[1][dst + 1U] = (uint8_t)(bits >> 8U);
+    }
+}
+
 static void render_ball_status(uint32_t bstage, uint32_t blost, int32_t pos_d, int32_t ref_d)
 {
   char line[36];
@@ -97,12 +119,12 @@ static void render_ball_status(uint32_t bstage, uint32_t blost, int32_t pos_d, i
   uint32_t ar = (uint32_t)(ref_d < 0 ? -ref_d : ref_d);
   memset(ball_pixels, 0, sizeof(ball_pixels));
   if (app_question_mode == APP_MODE_Q2)
-    (void)snprintf(line, sizeof(line), "Q2 FAST LAP");
+    (void)snprintf(line, sizeof(line), "FAST LAP");
   else if (bstage == BALL_FAULT)
     (void)snprintf(line, sizeof(line), "BERR%lu", (unsigned long)ball_error);
   else if (bstage == BALL_IDLE) {
     if (ball_has_valid_sample)
-      (void)snprintf(line, sizeof(line), "B:%c%u.%uCM RUN",
+      (void)snprintf(line, sizeof(line), "B:%c%u.%uCM",
                      pos_d < 0 ? '-' : '+', (unsigned)(ap / 10U), (unsigned)(ap % 10U));
     else
       (void)snprintf(line, sizeof(line), "NO BALL");
@@ -126,12 +148,13 @@ static void render_timer(uint32_t mode, uint32_t state, uint32_t centis)
     (char)('0' + centis / 1000U % 10U), (char)('0' + centis / 100U % 10U), '.',
     (char)('0' + centis / 10U % 10U), (char)('0' + centis % 10U), 's'
   };
+  memset(header_pixels, 0, sizeof(header_pixels));
   memset(timer_pixels, 0, sizeof(timer_pixels));
   if (state == 2U)
   {
     char error[14];
-    (void)snprintf(error, sizeof(error), "ERR%lu", (unsigned long)line_fault);
-    draw_label(timer_pixels[0], error);
+    (void)snprintf(error, sizeof(error), "ERR %lu", (unsigned long)line_fault);
+    draw_label_2x(header_pixels, error);
   }
   else
   {
@@ -141,20 +164,10 @@ static void render_timer(uint32_t mode, uint32_t state, uint32_t centis)
     else if (state == 3U) {
       if (mode == APP_MODE_Q3) tag = "OK";
       else if (mode == APP_MODE_Q4) tag = "AB";
-      else tag = line_race_odom_stop ? "ODO" : "LAP";
+      else tag = "DONE";
     }
     (void)snprintf(header, sizeof(header), "Q%lu %s", (unsigned long)mode, tag);
-    draw_label(timer_pixels[0], header);
-  }
-  if (state == 3U)
-  {
-    char detail[24];
-    (void)snprintf(detail, sizeof(detail), "L%lu R%lu", (unsigned long)line_race_last_lap_counts,
-                   (unsigned long)line_race_lap_reference_counts);
-    draw_label(timer_pixels[TIMER_PAGES], detail);
-    (void)snprintf(detail, sizeof(detail), "B%lu S%lu", (unsigned long)line_race_brake_counts,
-                   (unsigned long)line_race_stopped_counts);
-    draw_label(timer_pixels[TIMER_PAGES + 1U], detail);
+    draw_label_2x(header_pixels, header);
   }
 
   uint32_t x = (WIDTH - sizeof(time) * 6U * DIGIT_SCALE) / 2U;
@@ -167,16 +180,28 @@ static void render_timer(uint32_t mode, uint32_t state, uint32_t centis)
         if (source & (1U << row)) pixels |= 7U << (DIGIT_SCALE * row);
       uint32_t dst = x + DIGIT_SCALE * col;
       for (uint32_t row_page = 0U; row_page < DIGIT_PAGES; row_page++)
-        memset(&timer_pixels[1U + row_page][dst], (uint8_t)(pixels >> (8U * row_page)), DIGIT_SCALE);
+        memset(&timer_pixels[row_page][dst], (uint8_t)(pixels >> (8U * row_page)), DIGIT_SCALE);
     }
+}
+
+static void reset_i2c1_bus(void)
+{
+  (void)HAL_I2C_DeInit(&hi2c1);
+  __HAL_RCC_I2C1_FORCE_RESET();
+  __HAL_RCC_I2C1_RELEASE_RESET();
+  (void)HAL_I2C_Init(&hi2c1);
 }
 
 static void retry_display(uint32_t now)
 {
   pending = 0U;
   stage = OLED_INIT;
-  address = address == 0x3cU ? 0x3dU : 0x3cU;
-  retry_at = now + 250U;
+  fail_streak++;
+  if (fail_streak >= 3U) {
+    fail_streak = 0U;
+    address = address == 0x3cU ? 0x3dU : 0x3cU;
+  }
+  retry_at = now + 80U;
 }
 
 static uint32_t send(uint8_t *data, uint16_t size, uint32_t now)
@@ -212,10 +237,7 @@ void RaceDisplay_Task(void)
     if (HAL_I2C_GetState(&hi2c1) != HAL_I2C_STATE_READY)
     {
       if (now - started_at < TRANSFER_TIMEOUT_MS) return;
-      (void)HAL_I2C_DeInit(&hi2c1);
-      __HAL_RCC_I2C1_FORCE_RESET();
-      __HAL_RCC_I2C1_RELEASE_RESET();
-      (void)HAL_I2C_Init(&hi2c1);
+      reset_i2c1_bus();
       retry_display(now);
       return;
     }
@@ -225,10 +247,23 @@ void RaceDisplay_Task(void)
       retry_display(now);
       return;
     }
+    fail_streak = 0U;
   }
 
-  /* Avoid the HAL transmit routine's synchronous BUSY wait. I2C1 is OLED-only. */
-  if ((int32_t)(now - retry_at) < 0 || __HAL_I2C_GET_FLAG(&hi2c1, I2C_FLAG_BUSY)) return;
+  /* Avoid the HAL transmit routine's synchronous BUSY wait; auto-recover if stuck BUSY. */
+  if ((int32_t)(now - retry_at) < 0) return;
+  if (__HAL_I2C_GET_FLAG(&hi2c1, I2C_FLAG_BUSY))
+  {
+    if (busy_since == 0U) busy_since = now;
+    else if (now - busy_since >= BUSY_TIMEOUT_MS)
+    {
+      busy_since = 0U;
+      reset_i2c1_bus();
+      retry_display(now);
+    }
+    return;
+  }
+  busy_since = 0U;
   if (stage == OLED_INIT)
   {
     if (send(init_commands, sizeof(init_commands), now))
@@ -277,7 +312,7 @@ void RaceDisplay_Task(void)
         ((centis == shown_centis && !ball_changed) || now - refresh_at < REFRESH_MS)) return;
     render_ball_status(bstage, blost, pos_d, ref_d);
     render_timer(mode, state, centis);
-    page_end = 1U + TIMER_PAGES + ((state == 3U || shown_state == 3U) ? RESULT_PAGES : 0U);
+    page_end = TOTAL_RENDER_PAGES;
     shown_mode = mode;
     shown_state = state;
     shown_fault = fault;
@@ -293,7 +328,12 @@ void RaceDisplay_Task(void)
   {
     if (send_page(BALL_STATUS_PAGE, ball_pixels, now)) page++;
   }
-  else if (send_page(TIMER_FIRST_PAGE + (page - 1U), timer_pixels[page - 1U], now))
+  else if (page <= HEADER_PAGES)
+  {
+    if (send_page(HEADER_FIRST_PAGE + (page - 1U), header_pixels[page - 1U], now)) page++;
+  }
+  else if (send_page(TIMER_FIRST_PAGE + (page - 1U - HEADER_PAGES),
+                     timer_pixels[page - 1U - HEADER_PAGES], now))
   {
     page++;
   }

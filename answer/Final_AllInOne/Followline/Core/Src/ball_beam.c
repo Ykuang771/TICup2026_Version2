@@ -2,6 +2,7 @@
 #include "stepper.h"
 #include "absolute_reference.h"
 #include "vision_i2c.h"
+#include "i2c.h"
 #include "line_follow.h"
 #include "wheel_test.h"
 #include <math.h>
@@ -195,10 +196,12 @@ static void SaveTraceToFlash(uint32_t end_line_state)
 {
   if (!trace_dirty || ball_trace_count == 0U) return;
   trace_dirty = 0U;
-  /* Stop both motors and suspend I2C2 before blocking Flash erase (~1-2 s)
-   * so STM32 never holds SCL low and stalls MaixCAM2's I2C7 controller. */
+  /* Stop both motors, let any in-flight OLED I2C1 frame finish, and suspend I2C2
+   * before blocking Flash programming so neither I2C bus stalls. */
   Stepper_Stop();
   Wheel_TestEmergencyStop();
+  uint32_t oled_wait = HAL_GetTick();
+  while (HAL_I2C_GetState(&hi2c1) != HAL_I2C_STATE_READY && Age(HAL_GetTick(), oled_wait) < 15U) {}
   VisionI2C_Suspend();
 
   BallTraceHeader hdr;
@@ -794,7 +797,7 @@ static void MotorServo(uint32_t now)
   /* Current wiring: DIR=1 increases permanent-reference motor angle (lifts beam). */
   Stepper_SetDirection(direction > 0 ? 1U : 0U);
   float gain = Clamp(ball_motor_servo_gain, 10.0f, 100.0f);
-  uint32_t up_lim = ball_motor_up_max_hz;
+  uint32_t up_lim = (app_question_mode == APP_MODE_Q3) ? 110U : ball_motor_up_max_hz;
   if (up_lim < 45U) up_lim = 45U;
   if (up_lim > calibration.max_step_hz) up_lim = calibration.max_step_hz;
   if (motor_up_cap_hz < 45U || motor_up_cap_hz > up_lim) motor_up_cap_hz = up_lim;
@@ -1035,21 +1038,25 @@ void BallBeam_Task(uint32_t now)
       ball_reference_cm = ball_locked_target_cm;
       ball_reference_velocity_cm_s = 0.0f;
       if (Age(now, q3_stage_tick) >= 160U) {
-        BeginQ3Stage(Q3_TO_POS5, ball_position_cm, 5.0f, 1.20f, now);
+        BeginQ3Stage(Q3_TO_POS5, ball_position_cm, 5.0f, 1.45f, now);
       }
     } else if (q3_phase == Q3_TO_POS5) {
       q3_accel_ff = EvalQ3Quintic(now);
       uint32_t stage_ms = Age(now, q3_stage_tick);
-      if ((stage_ms >= 1100U && fabsf(ball_position_cm - 5.0f) <= 0.70f) || stage_ms >= 1550U) {
-        BeginQ3Stage(Q3_TO_NEG5, 5.0f, -5.0f, 2.15f, now);
+      if (ball_vision_lost == BALL_VISION_OK &&
+          ((stage_ms >= 850U && ball_position_cm >= 4.65f && ball_velocity_cm_s <= 2.4f) ||
+           (stage_ms >= 1450U && ball_position_cm >= 4.35f) ||
+           stage_ms >= 1850U)) {
+        ball_integral_cm_s2 = 0.0f;
+        BeginQ3Stage(Q3_TO_NEG5, Clamp(ball_position_cm, 3.0f, 6.0f), -5.0f, 1.95f, now);
       }
     } else if (q3_phase == Q3_TO_NEG5) {
       q3_accel_ff = EvalQ3Quintic(now);
       uint32_t stage_ms = Age(now, q3_stage_tick);
-      if (stage_ms >= 1950U && fabsf(ball_position_cm + 5.0f) <= 0.65f &&
-          fabsf(ball_velocity_cm_s) <= 2.2f) {
+      if (ball_vision_lost == BALL_VISION_OK && stage_ms >= 1500U &&
+          fabsf(ball_position_cm + 5.0f) <= 0.60f && fabsf(ball_velocity_cm_s) <= 2.0f) {
         if (q3_stable_tick == 0U) q3_stable_tick = now;
-        if (Age(now, q3_stable_tick) >= 120U) {
+        if (Age(now, q3_stable_tick) >= 100U) {
           q3_phase = Q3_HOLD_NEG5;
           if (!q3_done_notified) {
             q3_done_notified = 1U;
@@ -1058,16 +1065,9 @@ void BallBeam_Task(uint32_t now)
         }
       } else {
         q3_stable_tick = 0U;
-        if (stage_ms >= 3300U) {
-          q3_phase = Q3_HOLD_NEG5;
-          if (!q3_done_notified) {
-            q3_done_notified = 1U;
-            LineFollow_NotifyQ3Done(Age(now, q3_run_start_tick));
-          }
-        }
       }
     } else {
-      /* Q3_HOLD_NEG5: continue gently holding at -5.0 cm until user presses RUN/MODE. */
+      /* Q3_HOLD_NEG5: hold calmly and rock-steady at -5.0 cm until RUN/MODE. */
       ball_reference_cm = -5.0f;
       ball_reference_velocity_cm_s = 0.0f;
     }
@@ -1140,23 +1140,70 @@ void BallBeam_Task(uint32_t now)
     float kp = Clamp(ball_kp, 0.5f, 6.0f);
     float kv = Clamp(ball_kv, 1.0f, 12.0f);
     float vlim = Clamp(ball_vel_limit_cm_s, 4.0f, 35.0f);
+    if (cur_mode == APP_MODE_Q3) {
+      if (q3_phase == Q3_HOLD_NEG5) {
+        /* Calm low-noise hold at -5 cm so pixel velocity jitter never excites micro-oscillation. */
+        kp = 1.35f;
+        kv = 3.2f;
+        vlim = 9.0f;
+      } else {
+        kp = 1.60f;
+        kv = 4.5f;
+        vlim = 10.5f;
+      }
+    }
     float requested_velocity = ball_reference_velocity_cm_s + kp * error;
     float velocity = Clamp(requested_velocity, -vlim, vlim);
     float velocity_error = velocity - ball_velocity_cm_s;
 
-    /* Steady-state tilt bias integrator: absorbs chassis pitch & upward belt slip
-     * (asymmetric: up to +21.7 deg positive drift, -2.7 deg negative so oscillation
-     * never winds bias negative into a deep -7 deg well).
-     * During stationary finish settle, gently boost ki (1.8x) to break rolling
-     * stiction and bring the ball precisely back onto the locked target. */
-    float ki = Clamp(ball_ki_dist, 0.0f, 30.0f);
-    if (finish_hold_active) ki *= 1.8f;
-    float ki_lim = Clamp(ball_ki_limit_cm_s2, 0.0f, 380.0f);
-    float ki_neg_lim = (ki_lim > 45.0f) ? 45.0f : ki_lim;
-    if (ball_vision_lost == BALL_VISION_OK && fabsf(ff_tilt_deg) <= 0.60f &&
-        fabsf(ball_velocity_cm_s) <= 7.0f) {
-      if (fabsf(error) > 0.15f) {
-        ball_integral_cm_s2 = Clamp(ball_integral_cm_s2 + ki * error * dt, -ki_neg_lim, ki_lim);
+    if (cur_mode == APP_MODE_Q3) {
+      uint32_t q3_ms = Age(now, q3_stage_tick);
+      if (q3_phase == Q3_TO_POS5) {
+        /* Asymmetric push vs brake: +2.55 deg crisp push toward +5 cm, -3.5 deg brake -> zero overshoot.
+         * Unlock gentle stiction integral if ball stalls late in stage so it never hangs short of +5. */
+        if (q3_ms >= 1200U && fabsf(error) > 0.25f && fabsf(ball_velocity_cm_s) <= 1.2f) {
+          ball_integral_cm_s2 = Clamp(ball_integral_cm_s2 + 12.0f * error * dt, -45.0f, 45.0f);
+        } else {
+          ball_integral_cm_s2 *= Clamp(1.0f - 8.0f * dt, 0.0f, 1.0f);
+        }
+        dyn_pos_lim = 2.55f;
+        dyn_neg_lim = 3.50f;
+        if (beam_slew > 65.0f) beam_slew = 65.0f;
+      } else if (q3_phase == Q3_TO_NEG5) {
+        /* Asymmetric push vs brake: -2.55 deg crisp push toward -5 cm, +3.5 deg brake.
+         * Unlock stiction integral late in stage (t >= 1.3 s) so ball never stalls short at -4.2 cm! */
+        if (q3_ms >= 1300U && fabsf(error) > 0.25f && fabsf(ball_velocity_cm_s) <= 1.8f) {
+          ball_integral_cm_s2 = Clamp(ball_integral_cm_s2 + 12.0f * error * dt, -45.0f, 45.0f);
+        } else if (fabsf(ball_velocity_cm_s) > 2.2f) {
+          ball_integral_cm_s2 *= Clamp(1.0f - 6.0f * dt, 0.0f, 1.0f);
+        }
+        dyn_pos_lim = 3.50f;
+        dyn_neg_lim = 2.55f;
+        if (beam_slew > 65.0f) beam_slew = 65.0f;
+      } else {
+        /* Q3_HOLD_NEG5: gently absorb true static table tilt (+/-2.7 deg), freeze inside +/-0.25 cm. */
+        if (fabsf(error) > 0.25f && fabsf(ball_velocity_cm_s) <= 2.2f) {
+          ball_integral_cm_s2 = Clamp(ball_integral_cm_s2 + 6.0f * error * dt, -45.0f, 45.0f);
+        }
+        dyn_pos_lim = 2.60f;
+        dyn_neg_lim = 2.60f;
+        if (beam_slew > 40.0f) beam_slew = 40.0f;
+      }
+    } else {
+      /* Steady-state tilt bias integrator: absorbs chassis pitch & upward belt slip
+       * (asymmetric: up to +21.7 deg positive drift, -2.7 deg negative so oscillation
+       * never winds bias negative into a deep -7 deg well).
+       * During stationary finish settle, gently boost ki (1.8x) to break rolling
+       * stiction and bring the ball precisely back onto the locked target. */
+      float ki = Clamp(ball_ki_dist, 0.0f, 30.0f);
+      if (finish_hold_active) ki *= 1.8f;
+      float ki_lim = Clamp(ball_ki_limit_cm_s2, 0.0f, 380.0f);
+      float ki_neg_lim = (ki_lim > 45.0f) ? 45.0f : ki_lim;
+      if (ball_vision_lost == BALL_VISION_OK && fabsf(ff_tilt_deg) <= 0.60f &&
+          fabsf(ball_velocity_cm_s) <= 7.0f) {
+        if (fabsf(error) > 0.15f) {
+          ball_integral_cm_s2 = Clamp(ball_integral_cm_s2 + ki * error * dt, -ki_neg_lim, ki_lim);
+        }
       }
     }
     bias_deg = ball_integral_cm_s2 * (RAD_TO_DEG / BALL_K_CM_S2_RAD);
@@ -1190,7 +1237,7 @@ void BallBeam_Task(uint32_t now)
     float stiction_tilt = 0.0f;
     float abs_err = fabsf(error);
     float abs_vel = fabsf(ball_velocity_cm_s);
-    if (fabsf(ff_tilt_deg) <= 0.60f && abs_err >= 0.55f && abs_err <= 3.0f && abs_vel <= 0.55f) {
+    if (cur_mode != APP_MODE_Q3 && fabsf(ff_tilt_deg) <= 0.60f && abs_err >= 0.55f && abs_err <= 3.0f && abs_vel <= 0.55f) {
       int32_t dir = (error > 0.0f) ? 1 : -1;
       if (dir != stiction_dir) {
         stiction_dir = dir;
@@ -1209,6 +1256,11 @@ void BallBeam_Task(uint32_t now)
     }
 
     float dyn_tilt = Clamp(pd_tilt + ff_tilt_deg + stiction_tilt, -dyn_neg_lim, dyn_pos_lim);
+    if (cur_mode == APP_MODE_Q3 && q3_phase == Q3_HOLD_NEG5 &&
+        abs_err <= 0.30f && abs_vel <= 0.65f) {
+      /* Settled deadband at -5 cm: lock stepper still on learned static level bias so ball stops dead. */
+      dyn_tilt = 0.0f;
+    }
     raw_tilt = bias_deg + dyn_tilt;
 
     /* Anti-slapback: while the ball is returning toward target and still >2.5 cm

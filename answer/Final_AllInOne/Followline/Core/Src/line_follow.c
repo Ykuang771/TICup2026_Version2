@@ -595,7 +595,9 @@ void LineFollow_Task(void)
     command = active_run ? 2U : 1U;
   if (pressed(&mode_key, KEY_MODE_GPIO_Port, KEY_MODE_Pin, now))
   {
-    if (active_run)
+    /* While actively running (line_state == 1), MODE acts as safe emergency stop.
+     * Once idle/done/faulted (including Q3_OK holding at -5 cm), MODE immediately cycles Q2..Q6. */
+    if (line_state == 1U)
     {
       command = 2U;
     }
