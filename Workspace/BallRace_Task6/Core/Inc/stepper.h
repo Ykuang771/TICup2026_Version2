@@ -10,11 +10,11 @@
                                    ? GPIO_PIN_RESET : GPIO_PIN_SET)
 #define STEPPER_MIN_HZ             20U
 #define STEPPER_MAX_HZ             2000U
-/* Conservative loaded-track startup; current/microstepping stay on D36A. */
-#define STEPPER_DEFAULT_HZ         100U
-#define STEPPER_START_HZ           100U
-#define STEPPER_ACCEL_HZ_PER_S     1400U
-#define STEPPER_ENABLE_WAIT_MS     300U
+/* High-torque loaded-track startup; current/microstepping stay on D36A. */
+#define STEPPER_DEFAULT_HZ         80U
+#define STEPPER_START_HZ           80U
+#define STEPPER_ACCEL_HZ_PER_S     1100U
+#define STEPPER_ENABLE_WAIT_MS     160U
 #define STEPPER_HELD_DIR_WAIT_MS   5U
 #define STEPPER_USE_LIMITS         0U  /* PG3/PG4 are not wired on the carrier. */
 

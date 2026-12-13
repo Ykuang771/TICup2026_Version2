@@ -8,8 +8,8 @@
 #define BALL_MOTOR_TO_BALL_SIGN         1
 #define BALL_MOTOR_DEG_PER_BEAM_DEG     19.0f
 #define BALL_BACKLASH_MOTOR_DEG         0.0f
-#define BALL_MOTOR_LIMIT_DEG            260.0f
-#define BALL_MAX_STEP_HZ                500U
+#define BALL_MOTOR_LIMIT_DEG            300.0f
+#define BALL_MAX_STEP_HZ                320U
 #define BALL_LEVEL_MOTOR_OFFSET_DEG     53.00f
 #define BALL_CAMERA_ZERO_OFFSET_CM      0.0f
 
@@ -54,6 +54,10 @@ extern volatile float ball_last_valid_cm, ball_max_abs_err_cm;
 
 /* Limits and gain for the beam and motor position servo. */
 extern volatile float ball_beam_limit_deg, ball_beam_slew_deg_s, ball_motor_servo_gain;
+extern volatile float ball_damping_ratio, ball_actuator_lead_s;
+extern volatile float ball_cascade_kx, ball_cascade_vmax, ball_cascade_kv;
+extern volatile float ball_cascade_kp, ball_cascade_ki, ball_cascade_beam_lead;
+extern volatile float ball_integral_deg, ball_integral_cm_s2, ball_k_cm_s2_rad;
 
 /* Tunable launch feedforward parameters (read/write via ST-Link). */
 extern volatile uint32_t ball_launch_comp_enable;

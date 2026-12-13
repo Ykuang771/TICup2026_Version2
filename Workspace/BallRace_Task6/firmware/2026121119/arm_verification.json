@@ -1,0 +1,157 @@
+{
+  "strict_position_direction_check": {
+    "tilt_right": -4.648,
+    "integ_right": -0.162,
+    "tilt_left": 5.152,
+    "integ_left": -0.002
+  },
+  "left_loss_slip_rescue": {
+    "pre_loss_mot_deg": 57.6,
+    "end_loss_mot_deg": 351.0,
+    "end_pipe_real_deg": 12.01,
+    "ball_error": 0,
+    "max_up_hz": 260.0
+  },
+  "slip_reanchor_recovery_sweep": {
+    "K4.5_slip0": {
+      "kick_errs_cm": [
+        0.25,
+        0.33,
+        0.74,
+        0.31
+      ],
+      "end_mot_shaft_deg": -3.6,
+      "real_pipe_range_deg": [
+        -4.8,
+        7.2
+      ],
+      "min_mot_tgt_deg": -92.9,
+      "max_up_hz": 260.0,
+      "max_down_hz": 320.0,
+      "ball_error": 0,
+      "stepper_released": true,
+      "trace_saved_ok": 1,
+      "wheels_strictly_zero": true
+    },
+    "K6.5_slip0": {
+      "kick_errs_cm": [
+        0.25,
+        0.24,
+        0.12,
+        0.26
+      ],
+      "end_mot_shaft_deg": -0.0,
+      "real_pipe_range_deg": [
+        -5.2,
+        6.9
+      ],
+      "min_mot_tgt_deg": -99.2,
+      "max_up_hz": 260.0,
+      "max_down_hz": 320.0,
+      "ball_error": 0,
+      "stepper_released": true,
+      "trace_saved_ok": 1,
+      "wheels_strictly_zero": true
+    },
+    "K8.2_slip0": {
+      "kick_errs_cm": [
+        0.1,
+        0.26,
+        0.16,
+        0.28
+      ],
+      "end_mot_shaft_deg": 3.6,
+      "real_pipe_range_deg": [
+        -5.0,
+        6.8
+      ],
+      "min_mot_tgt_deg": -95.4,
+      "max_up_hz": 260.0,
+      "max_down_hz": 320.0,
+      "ball_error": 0,
+      "stepper_released": true,
+      "trace_saved_ok": 1,
+      "wheels_strictly_zero": true
+    },
+    "K6.5_eq2.5_slip0": {
+      "kick_errs_cm": [
+        0.29,
+        0.09,
+        0.08,
+        0.32
+      ],
+      "end_mot_shaft_deg": 46.8,
+      "real_pipe_range_deg": [
+        -2.8,
+        9.3
+      ],
+      "min_mot_tgt_deg": -54.0,
+      "max_up_hz": 260.0,
+      "max_down_hz": 320.0,
+      "ball_error": 0,
+      "stepper_released": true,
+      "trace_saved_ok": 1,
+      "wheels_strictly_zero": true
+    },
+    "K6.5_slip25": {
+      "kick_errs_cm": [
+        0.04,
+        1.04,
+        0.05,
+        0.99
+      ],
+      "end_mot_shaft_deg": 430.2,
+      "real_pipe_range_deg": [
+        -5.7,
+        5.3
+      ],
+      "min_mot_tgt_deg": -63.4,
+      "max_up_hz": 260.0,
+      "max_down_hz": 320.0,
+      "ball_error": 0,
+      "stepper_released": true,
+      "trace_saved_ok": 1,
+      "wheels_strictly_zero": true
+    },
+    "K6.5_slip35": {
+      "kick_errs_cm": [
+        0.05,
+        2.96,
+        0.29,
+        1.31
+      ],
+      "end_mot_shaft_deg": 577.8,
+      "real_pipe_range_deg": [
+        -6.0,
+        4.6
+      ],
+      "min_mot_tgt_deg": -55.0,
+      "max_up_hz": 260.0,
+      "max_down_hz": 320.0,
+      "ball_error": 0,
+      "stepper_released": true,
+      "trace_saved_ok": 1,
+      "wheels_strictly_zero": true
+    },
+    "K8.2_slip35": {
+      "kick_errs_cm": [
+        1.06,
+        0.67,
+        1.23,
+        0.64
+      ],
+      "end_mot_shaft_deg": 615.6,
+      "real_pipe_range_deg": [
+        -5.5,
+        4.6
+      ],
+      "min_mot_tgt_deg": -57.6,
+      "max_up_hz": 260.0,
+      "max_down_hz": 320.0,
+      "ball_error": 0,
+      "stepper_released": true,
+      "trace_saved_ok": 1,
+      "wheels_strictly_zero": true
+    }
+  }
+}

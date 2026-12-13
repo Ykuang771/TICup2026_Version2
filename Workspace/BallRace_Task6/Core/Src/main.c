@@ -74,7 +74,7 @@
 
 /* USER CODE BEGIN PV */
 #ifndef BALL_FIRMWARE_VERSION
-#define BALL_FIRMWARE_VERSION 2026121102U
+#define BALL_FIRMWARE_VERSION 2026121118U
 #endif
 volatile uint32_t stepper_firmware_version = BALL_FIRMWARE_VERSION;
 volatile uint32_t stepper_uptime_ms;

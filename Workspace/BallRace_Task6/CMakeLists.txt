@@ -67,9 +67,9 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 option(OLED_SH1106 "Use an SH1106 instead of SSD1306 OLED controller" OFF)
 option(BALL_BENCH_ONLY "RUN operates the beam with both wheels released" OFF)
 if(BALL_BENCH_ONLY)
-    set(BALL_FIRMWARE_VERSION 2026121103)
+    set(BALL_FIRMWARE_VERSION 2026121119)
 else()
-    set(BALL_FIRMWARE_VERSION 2026121102)
+    set(BALL_FIRMWARE_VERSION 2026121118)
 endif()
 set(LINE_RACE_LAP_REFERENCE_COUNTS "46935" CACHE STRING "Measured lap encoder counts, or 0 to estimate")
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE

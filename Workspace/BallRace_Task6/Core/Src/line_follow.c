@@ -6,18 +6,20 @@
 
 #define CONTROL_MS 20U
 #define STALE_MS 60U
-#define LOST_MS 100U
-#define ALL_BLACK_MS 60U
+#define LOST_MS 240U
+#define ALL_BLACK_MS 80U
 #define PWM_STEP 8U
 #define LAUNCH_SOFT_MS 2200U
 #define LAUNCH_PRELOAD_PWM 130U
-#define LAUNCH_STEER_STEP 20U
+#define LAUNCH_STEER_STEP 28U
+#define STEER_WHEEL_SLEW 28U
+#define MIN_CURVE_WHEEL_PWM 140U
 #ifndef BALL_BENCH_ONLY
 #define BALL_BENCH_ONLY 0
 #endif
 #define RACE_TRACK_MAX_PWM 400U
-#define RACE_ACCEL_STEP 7U
-#define STRAIGHT_ACCEL_STEP 7U
+#define RACE_ACCEL_STEP 6U
+#define STRAIGHT_ACCEL_STEP 6U
 #define FIRST_STRAIGHT_COLD_BOOST_MS 3000U
 #define RACE_DECEL_STEP 5U
 #define APPROACH_DECEL_STEP 3U
@@ -63,16 +65,16 @@ volatile uint32_t line_calibrated = 1U, line_black_level = 1U, line_reverse_orde
 volatile uint32_t line_learn_black = 0U;
 volatile uint32_t line_mask, line_active_count, line_frame_count;
 volatile int32_t line_error_x1000, line_correction;
-volatile uint32_t line_base_pwm = 265U, line_max_pwm = 400U;
+volatile uint32_t line_base_pwm = 250U, line_max_pwm = 400U;
 /* PD gains in PWM permille per sensor weight; light D damps steering wiggle. */
-volatile uint32_t line_kp = 18U, line_kd = 4U;
+volatile uint32_t line_kp = 18U, line_kd = 3U;
 volatile uint32_t line_left_target, line_right_target;
 volatile uint32_t line_race_enabled = 1U, line_race_phase, line_race_elapsed_ms;
 volatile uint32_t line_race_lap_ms;
 volatile uint32_t line_race_lap_reference_counts = LINE_RACE_LAP_REFERENCE_COUNTS;
 volatile uint32_t line_race_min_lap_ms = 14000U, line_race_stop_offset_counts;
-volatile uint32_t line_race_fast_pwm = 300U, line_race_curve_pwm = 275U;
-volatile uint32_t line_race_return_curve_pwm = 260U;
+volatile uint32_t line_race_fast_pwm = 295U, line_race_curve_pwm = 250U;
+volatile uint32_t line_race_return_curve_pwm = 245U;
 volatile uint32_t line_race_first_pwm = 295U;
 volatile uint32_t line_race_finish_pwm = 155U;
 volatile uint32_t line_race_a_mask, line_race_a_ms, line_race_a_armed;
@@ -84,6 +86,8 @@ volatile uint32_t line_race_stop_advance_counts = 4900U;
 volatile uint32_t line_race_brake_counts, line_race_stopped_counts, line_race_odom_stop;
 static uint32_t control_tick, seen_frame, bad_tick, bad_kind, have_error;
 static int32_t previous_error;
+static uint32_t smooth_base_pwm;
+static int32_t smooth_correction;
 volatile float line_launch_pwm_rate;
 static uint32_t racing, race_start_tick, race_frame, ordinary_frames, a_frames;
 static uint32_t lap_reference, a_first_counts, a_first_tick, a_first_mask, offset_counts;
@@ -113,6 +117,8 @@ static void stop(uint32_t fault)
 {
   Wheel_DriveForward(0U, 0U);
   line_left_target = line_right_target = 0U;
+  smooth_base_pwm = 0U;
+  smooth_correction = 0;
   line_launch_pwm_rate = 0.0f;
   line_correction = 0;
   line_fault = fault;
@@ -492,16 +498,21 @@ void LineFollow_Task(void)
   if (racing && race_update(now, mask, count, wide, &base, &error, &straight_boost)) return;
   uint32_t accept_bar = racing && wide && (line_race_phase == RACE_LEAVE_A ||
       line_race_a_armed || line_race_phase == RACE_OFFSET);
+  uint32_t line_recovering = 0U;
   if (count == 0U || (count == 8U && !accept_bar))
   {
     uint32_t kind = count == 0U ? 3U : 4U;
     if (bad_kind == 0U) bad_tick = now;
     bad_kind = kind;
-    if ((now - bad_tick) >= (kind == 3U ? LOST_MS : ALL_BLACK_MS)) stop(kind);
-    /* Briefly hold the last output; never treat missing/all-black as centered. */
-    return;
+    if ((now - bad_tick) >= (kind == 3U ? LOST_MS : ALL_BLACK_MS)) { stop(kind); return; }
+    if (kind == 4U || !have_error) return;
+    /* Brief curve dropout (<240 ms): keep smooth base speed and steer along
+       last known error direction to re-catch the line without a sudden brake. */
+    error = previous_error;
+    line_recovering = 1U;
+  } else {
+    bad_kind = 0U;
   }
-  bad_kind = 0U;
   if ((now - control_tick) < CONTROL_MS || seen_frame == gray_scan_count) return;
   uint32_t elapsed = now - control_tick;
   control_tick = now;
@@ -511,8 +522,8 @@ void LineFollow_Task(void)
   uint32_t limit = fast_track ? RACE_TRACK_MAX_PWM : line_max_pwm;
   if (straight_boost) limit = WHEEL_DRIVE_MAX_PWM;
   if (base > limit) base = limit;
-  /* Decouple soft launch ramp onto common base speed only, so differential
-   * steering can still respond at full speed if the car drifts left on launch. */
+  /* Decouple soft launch and longitudinal speed ramp onto common base speed only,
+   * so differential steering responds immediately on curves without sudden braking. */
   line_launch_pwm_rate = 0.0f;
   if (launch_soft && base > LAUNCH_PRELOAD_PWM)
   {
@@ -525,7 +536,17 @@ void LineFollow_Task(void)
       line_launch_pwm_rate = (float)span * 6.0f * u * (1.0f - u) * (1000.0f / LAUNCH_SOFT_MS);
     }
   }
-  int32_t derivative = have_error ? (int32_t)((int64_t)(error - previous_error) * CONTROL_MS / elapsed) : 0;
+  uint32_t base_up = fast_track ? RACE_ACCEL_STEP : PWM_STEP;
+  if (straight_boost) base_up = STRAIGHT_ACCEL_STEP;
+  if (launch_soft) base_up = LAUNCH_STEER_STEP;
+  uint32_t base_down = racing ? RACE_DECEL_STEP : PWM_STEP;
+  if (racing && line_race_phase == RACE_APPROACH) base_down = APPROACH_DECEL_STEP;
+  if (smooth_base_pwm == 0U && base >= LAUNCH_PRELOAD_PWM) smooth_base_pwm = LAUNCH_PRELOAD_PWM;
+  smooth_base_pwm = slew(smooth_base_pwm, base, base_up, base_down);
+  uint32_t common_base = smooth_base_pwm;
+
+  int32_t derivative = (!line_recovering && have_error) ?
+      (int32_t)((int64_t)(error - previous_error) * CONTROL_MS / elapsed) : 0;
   int32_t correction = (int32_t)(((int64_t)line_kp * error + (int64_t)line_kd * derivative) / 1000);
   /* While driving off the wide A start bar (grayscale error masked to 0),
    * lightly balance left/right wheel speeds via encoders to cancel motor asymmetry. */
@@ -538,27 +559,36 @@ void LineFollow_Task(void)
     if (sync_corr < -45) sync_corr = -45;
     correction += sync_corr;
   }
-  previous_error = error;
-  have_error = 1U;
-  if (fast_track)
-  {
-    /* Reduce common drive before clipping either wheel's steering correction. */
-    int32_t steering_limit = (int32_t)(limit / 2U);
-    if (correction > steering_limit) correction = steering_limit;
-    if (correction < -steering_limit) correction = -steering_limit;
-    uint32_t headroom = limit - (uint32_t)magnitude(correction);
-    if (base > headroom) base = headroom;
+  if (!line_recovering) {
+    previous_error = error;
+    have_error = 1U;
   }
-  line_correction = correction;
-  uint32_t left = clamp((int32_t)base + correction, limit);
-  uint32_t right = clamp((int32_t)base - correction, limit);
-  uint32_t up = fast_track ? RACE_ACCEL_STEP : PWM_STEP;
-  if (straight_boost) up = STRAIGHT_ACCEL_STEP;
-  if (launch_soft) up = LAUNCH_STEER_STEP;
-  uint32_t down = racing ? RACE_DECEL_STEP : PWM_STEP;
-  if (launch_soft && down < LAUNCH_STEER_STEP) down = LAUNCH_STEER_STEP;
-  if (racing && line_race_phase == RACE_APPROACH) down = APPROACH_DECEL_STEP;
-  line_left_target = slew(line_left_target, left, up, down);
-  line_right_target = slew(line_right_target, right, up, down);
+  /* Keep differential steering symmetric around common_base AND keep the inner wheel
+   * above MIN_CURVE_WHEEL_PWM so neither wheel stalls or causes a sudden braking jerk. */
+  uint32_t max_add = (limit > common_base) ? (limit - common_base) : 0U;
+  uint32_t min_wheel = (common_base > MIN_CURVE_WHEEL_PWM + 10U) ? MIN_CURVE_WHEEL_PWM : 0U;
+  uint32_t max_sub = (common_base > min_wheel) ? (common_base - min_wheel) : 0U;
+  int32_t sym_limit = (int32_t)(max_add < max_sub ? max_add : max_sub);
+  if (correction > sym_limit) correction = sym_limit;
+  if (correction < -sym_limit) correction = -sym_limit;
+  /* Slew differential steering independently of common_base so (L+R)/2 strictly equals
+   * smooth_base_pwm on every tick (mathematically zero braking jerk when turning). */
+  int32_t step = (int32_t)STEER_WHEEL_SLEW;
+  if (correction > smooth_correction + step) smooth_correction += step;
+  else if (correction < smooth_correction - step) smooth_correction -= step;
+  else smooth_correction = correction;
+  if (smooth_correction > sym_limit) smooth_correction = sym_limit;
+  if (smooth_correction < -sym_limit) smooth_correction = -sym_limit;
+  line_correction = smooth_correction;
+  uint32_t left = clamp((int32_t)common_base + smooth_correction, limit);
+  uint32_t right = clamp((int32_t)common_base - smooth_correction, limit);
+  /* Only apply startup preload ramp from 0 -> LAUNCH_PRELOAD_PWM on the first 100 ms. */
+  if (line_left_target < LAUNCH_PRELOAD_PWM && line_right_target < LAUNCH_PRELOAD_PWM && launch_soft) {
+    line_left_target = slew(line_left_target, left, STEER_WHEEL_SLEW, STEER_WHEEL_SLEW);
+    line_right_target = slew(line_right_target, right, STEER_WHEEL_SLEW, STEER_WHEEL_SLEW);
+  } else {
+    line_left_target = left;
+    line_right_target = right;
+  }
   Wheel_DriveForward(line_left_target, line_right_target);
 }
