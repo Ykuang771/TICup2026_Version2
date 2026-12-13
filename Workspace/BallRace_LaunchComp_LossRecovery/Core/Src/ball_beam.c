@@ -11,7 +11,7 @@ extern volatile uint32_t stepper_firmware_version;
 
 #define CONTROL_MS              5U
 #define BALL_TRACE_PERIOD_MS    85U /* 400 samples x 85 ms = 34 s full-lap + finish settle */
-#define QUALITY_MIN             30U
+#define QUALITY_MIN             10U /* Accept valid fallback-tracker frames (Q=0.10..0.29) instead of going blind */
 #define BALL_TARGET_LIMIT_CM    10.5f
 #define BALL_MEAS_CLAMP_CM      14.0f
 #define BALL_LOCK_FRESH_MS      500U
@@ -25,6 +25,8 @@ extern volatile uint32_t stepper_firmware_version;
 #define BALL_FINISH_ERR_CM      0.40f
 #define BALL_FINISH_VEL_CM_S    0.80f
 #define BALL_REANCHOR_MAX_CNT   4U
+#define BALL_STICTION_WAIT_MS   140U
+#define BALL_STICTION_TILT_DEG  0.55f
 #define BALL_K_CM_S2_RAD        950.0f /* Calibrated from live acceleration traces. */
 #define GRAVITY_CM_S2           980.0f
 #define RAD_TO_DEG              57.2957795f
@@ -42,13 +44,13 @@ volatile float ball_level_offset_deg = BALL_LEVEL_MOTOR_OFFSET_DEG;
 volatile uint32_t ball_vision_lost, ball_lost_ms, ball_vision_lost_events;
 volatile float ball_last_valid_cm, ball_max_abs_err_cm;
 
-/* Smooth 200 Hz PD decoupled from learned physical level bias:
- * - Wide asymmetric motor hard limits (-190..+520 deg) absorb upward slip drift
- * - Dynamic tilt around true physical level stays gentle (+/-5.5 deg normal, +/-7.5 deg rescue)
- *   so large beam angles never aggressively disturb the ball. */
-volatile float ball_kp = 2.6f;
-volatile float ball_kv = 5.2f;
-volatile float ball_vel_limit_cm_s = 24.0f;
+/* Overdamped 200 Hz PD decoupled from learned physical level bias:
+ * - Higher velocity damping (kv=7.0) + capped return speed (11.5 cm/s) kills
+ *   large-excursion overshoot oscillation under 80 Hz lift phase lag.
+ * - Dynamic tilt around true physical level stays gentle (+/-5.5 deg normal). */
+volatile float ball_kp = 2.15f;
+volatile float ball_kv = 7.0f;
+volatile float ball_vel_limit_cm_s = 11.5f;
 volatile float ball_ki_dist = 8.5f;
 volatile float ball_ki_limit_cm_s2 = 360.0f;
 volatile float ball_beam_limit_deg = 5.5f;
@@ -78,9 +80,10 @@ volatile float ball_accel_ff_max_deg = 6.0f;
 /* Measured lap: 46935 counts over 614.2 cm => ~76.42 counts/cm. */
 volatile float ball_wheel_counts_per_cm = 76.42f;
 
-/* Edge-stuck detection & gentle progressive rescue relative to learned level bias. */
-volatile float ball_edge_loss_cm = 7.5f;
-volatile float ball_edge_hint_cm = 9.0f;
+/* Edge-stuck detection & gentle progressive rescue relative to learned level bias.
+ * Raised edge threshold to 9.5 cm so off-center targets (e.g. +/-5..7 cm) never false-trigger. */
+volatile float ball_edge_loss_cm = 9.5f;
+volatile float ball_edge_hint_cm = 10.5f;
 volatile float ball_loss_rescue_tilt_deg = 3.0f;
 volatile float ball_loss_rescue_max_deg = 7.5f;
 
@@ -116,6 +119,8 @@ static uint32_t prev_line_state, prev_race_phase;
 static uint32_t launch_armed, launch_active, launch_start_tick;
 static uint32_t brake_ff_active, brake_ff_start_tick, brake_ff_decay_tick;
 static uint32_t finish_hold_active, finish_hold_tick, finish_settle_tick;
+static uint32_t stiction_tick, stiction_active;
+static int32_t stiction_dir;
 static uint32_t trace_start_tick, trace_sample_tick;
 static float filtered_car_speed, prev_filtered_car_speed, filtered_car_accel;
 
@@ -334,6 +339,9 @@ static void LockAndActivate(const CameraSample *s, uint32_t now)
   motor_wrong_accum_deg = 0.0f;
   ball_motor_slip_recoveries = 0U;
   ball_slip_reanchors = 0U;
+  stiction_tick = 0U;
+  stiction_active = 0U;
+  stiction_dir = 0;
   ball_last_fault_reason = BALL_OK;
   ball_trace_count = 0U;
   ball_trace_saved_ok = 0U;
@@ -382,6 +390,9 @@ void BallBeam_Init(uint32_t now)
   motor_wrong_accum_deg = 0.0f;
   ball_motor_slip_recoveries = 0U;
   ball_slip_reanchors = 0U;
+  stiction_tick = 0U;
+  stiction_active = 0U;
+  stiction_dir = 0;
   motor_direction = backlash_direction = 0;
   uncompensated_target = backlash_offset = 0.0f;
   prev_line_state = line_state;
@@ -406,13 +417,13 @@ static uint32_t ClassifyLossSide(float x, float v, float trend)
   float hint_limit = fabsf(ball_edge_hint_cm);
   float hint = x + Clamp(v * 0.22f, -5.0f, 5.0f);
   /* Require strong physical evidence that the ball actually exited at an end;
-   * mid-beam glare/blur dropouts must stay BALL_VISION_LOST_CENTER. */
+   * mid-beam and off-center (+/-7 cm) glare/blur dropouts stay BALL_VISION_LOST_CENTER. */
   if (x >= edge || (hint >= hint_limit && v >= 12.0f) ||
-      (x >= 5.5f && (v >= 14.0f || trend >= 3.0f))) {
+      (x >= 7.5f && (v >= 14.0f || trend >= 3.0f))) {
     return BALL_VISION_LOST_RIGHT;
   }
   if (x <= -edge || (hint <= -hint_limit && v <= -12.0f) ||
-      (x <= -5.5f && (v <= -14.0f || trend <= -3.0f))) {
+      (x <= -7.5f && (v <= -14.0f || trend <= -3.0f))) {
     return BALL_VISION_LOST_LEFT;
   }
   return BALL_VISION_LOST_CENTER;
@@ -442,13 +453,15 @@ static void UpdateCamera(const CameraSample *s, uint32_t now, uint32_t active)
       float dt = (float)delta * 0.001f;
       float prediction = estimate_x + estimate_v * dt;
       float residual = measured - prediction;
-      float raw_v = Clamp((measured - prev_measured_x) / dt, -80.0f, 80.0f);
-      if (fabsf(residual) > 3.5f + 25.0f * dt) {
-        estimate_x = measured;
-        estimate_v = raw_v * 0.45f;
+      float raw_v = Clamp((measured - prev_measured_x) / dt, -50.0f, 50.0f);
+      if (fabsf(residual) > 1.8f + 18.0f * dt) {
+        /* Suppress single-frame detection-box jump spikes so PD does not jerk. */
+        estimate_x = prediction + 0.50f * residual;
+        float clamped_v = Clamp(raw_v, -15.0f, 15.0f);
+        estimate_v += 0.25f * (clamped_v - estimate_v);
       } else {
-        estimate_x = prediction + 0.80f * residual;
-        estimate_v += 0.55f * (raw_v - estimate_v);
+        estimate_x = prediction + 0.78f * residual;
+        estimate_v += 0.45f * (raw_v - estimate_v);
       }
     }
     prev_measured_x = measured;
@@ -992,7 +1005,32 @@ void BallBeam_Task(uint32_t now)
     }
 
     float pd_tilt = (kv * velocity_error) * (RAD_TO_DEG / BALL_K_CM_S2_RAD);
-    float dyn_tilt = Clamp(pd_tilt + ff_tilt_deg, -dyn_lim, dyn_lim);
+
+    /* Gentle stiction breakaway: if the ball stalls near target (0.55..3.0 cm,
+     * |vel| < 0.55 cm/s) for >140 ms, add a subtle +/-0.55 deg nudge and drop
+     * it immediately once motion starts (|vel| > 0.85 cm/s). */
+    float stiction_tilt = 0.0f;
+    float abs_err = fabsf(error);
+    float abs_vel = fabsf(ball_velocity_cm_s);
+    if (fabsf(ff_tilt_deg) <= 0.60f && abs_err >= 0.55f && abs_err <= 3.0f && abs_vel <= 0.55f) {
+      int32_t dir = (error > 0.0f) ? 1 : -1;
+      if (dir != stiction_dir) {
+        stiction_dir = dir;
+        stiction_tick = now;
+        stiction_active = 0U;
+      } else if (Age(now, stiction_tick) >= BALL_STICTION_WAIT_MS) {
+        stiction_active = 1U;
+      }
+    } else if (abs_err <= 0.45f || abs_vel >= 0.85f || fabsf(ff_tilt_deg) > 0.60f) {
+      stiction_active = 0U;
+      stiction_dir = 0;
+      stiction_tick = now;
+    }
+    if (stiction_active) {
+      stiction_tilt = (float)stiction_dir * BALL_STICTION_TILT_DEG;
+    }
+
+    float dyn_tilt = Clamp(pd_tilt + ff_tilt_deg + stiction_tilt, -dyn_lim, dyn_lim);
     raw_tilt = bias_deg + dyn_tilt;
 
     /* Anti-slapback: while the ball is returning toward target and still >2.5 cm
