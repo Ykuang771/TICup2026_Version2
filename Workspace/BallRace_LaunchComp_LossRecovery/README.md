@@ -1,6 +1,6 @@
 # BallRace_LaunchComp_LossRecovery（第 6 题：起步补偿与丢球恢复版）
 
-面向 2026 年全国大学生电子设计竞赛 H 题（覆盖 Q3 指定中点 0 cm 与 Q4 任意指定偏心位置 `-5 / 0 / +5 cm` 顺时针沿黑线行驶一圈 `≤ 30 s` 全程稳球）。本工程融合 [循线代码](../循线代码/) 的八路灰度循迹底盘与 [5cm稳定](../5cm稳定/) 已实板验证的步进驱动及 MT6816 永久水平标定，当前最新已烧录并归档的最佳正式固件版本为 **`2026120431`**（编译镜像位于 `firmware/2026120431/`，完整三点实测数据与逐帧 CSV 位于 [test_data/2026120431/REPORT.md](test_data/2026120431/REPORT.md)，同步归档至仓库顶层 [Q3](../../Q3/README.md) 与 [Q4](../../Q4/README.md)，配套最新视觉 [MaixVision/Latest_1213](../../MaixVision/Latest_1213/README.md)；历史基线及交接文档见 [handover](../handover/README.md)）。
+面向 2026 年全国大学生电子设计竞赛 H 题（覆盖第 5 题中点 O 与第 6 题任意指定偏心位置 `-5 / 0 / +5 cm` 顺时针沿黑线行驶一圈 `≤ 30 s` 全程稳球）。本工程融合 [循线代码](../循线代码/) 的八路灰度循迹底盘与 [5cm稳定](../5cm稳定/) 已实板验证的步进驱动及 MT6816 永久水平标定，当前最新已烧录并归档的最佳正式固件版本为 **`2026120431`**（编译镜像位于 `firmware/2026120431/`，完整三点实测数据与逐帧 CSV 位于 [test_data/2026120431/REPORT.md](test_data/2026120431/REPORT.md)，同步归档至 [answer/answer5](../../answer/answer5/README.md) 与 [answer/answer6](../../answer/answer6/README.md)，配套最新视觉 [MaixVision/Latest_1213](../../MaixVision/Latest_1213/README.md)；历史基线及交接文档见 [handover](../handover/README.md)）。
 
 ## 最新版本 **`2026120431`** 升级改动与三点全胜实测战报（当前最终黄金版）
 
