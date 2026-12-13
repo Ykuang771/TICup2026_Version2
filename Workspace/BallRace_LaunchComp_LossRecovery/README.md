@@ -36,6 +36,7 @@
 ## 关键参数与硬件配置（`2026120422`）
 
 - 固件版本号：`stepper_firmware_version = 2026120422U`
+- 机械上下限实测标定：详见 [MECHANICAL_LIMITS.md](MECHANICAL_LIMITS.md)（实测物理行程：下限 `-239.0°` / `-12.6°`、水平 `0°`、上限 `+592.4°` / `+31.2°`；推荐安全软保护边界 `-190° ~ +520°`，仅作安全边界与打滑漂移余量，常规控球净摆幅保持克制）。
 - 永久水平参考记录：继承 [horizontal_calibration.h](Core/Inc/horizontal_calibration.h)（实板 UID 首字 `0x00590037`）
 - 合并外设修正：`TIM3` 保持 `PB4/PB5` 右轮编码器；`TIM8` 预分频 `20`（8 MHz 捕获 MT6816）；`TIM9` 开启 ARR 预装载；`Stepper_Init()` 在 `LineFollow_Init()` 之后初始化以接管 `PE6`。
 - Flash 录波地址：`0x080E0000`（Sector 11，头部 48 B `BallTraceHeader` + 最多 400 帧 × 36 B `BallTraceSample`）。
