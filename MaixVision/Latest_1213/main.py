@@ -5,6 +5,7 @@
 """
 
 import gc
+import socket
 import struct
 
 import cv2
@@ -31,8 +32,8 @@ SHOW_FPS = True
 DISPLAY_DIVIDER = 3
 # Set False for camera-only tests with no STM32 connected.
 USE_I2C = True
-# 默认关闭后台 WebRTC 推流与双通道编码以稳定高帧率；需要浏览器录像时再改为 True。
-USE_WEBRTC = False
+# 开启 320x180 硬件 H.264 WebRTC 图传（第 1 问实时显示与录像回放）；同局域网热点直接访问 http://<IP>:8000。
+USE_WEBRTC = True
 PRINT_PROTOCOL = False
 LENS_CORR_ENABLE = False
 LENS_CORR_STRENGTH = 0.6
@@ -291,6 +292,40 @@ position_filter = AdaptiveAlphaBetaFilter()
 webrtc_server = None
 page_server = None
 page_thread = None
+lan_url_text = ""
+lan_ip_check_ms = 0
+
+def detect_lan_url(http_port, server=None):
+    """Return local Wi-Fi/hotspot URL without blocking or requiring Internet access."""
+    if server is not None:
+        try:
+            urls = server.get_urls()
+            if isinstance(urls, (list, tuple)):
+                for u in urls:
+                    if isinstance(u, str) and "127.0.0.1" not in u and "localhost" not in u:
+                        return u.replace("http://", "")
+            elif isinstance(urls, str) and "127.0.0.1" not in urls:
+                return urls.replace("http://", "")
+        except Exception:
+            pass
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(0.05)
+        s.connect(("192.168.137.1", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        if ip and not ip.startswith("127."):
+            return "{}:{}".format(ip, http_port)
+    except Exception:
+        pass
+    try:
+        ip = socket.gethostbyname(socket.gethostname())
+        if ip and not ip.startswith("127."):
+            return "{}:{}".format(ip, http_port)
+    except Exception:
+        pass
+    return "NO WIFI"
+
 if USE_WEBRTC:
     from maix import webrtc
     from web_recording import (
@@ -309,8 +344,9 @@ if USE_WEBRTC:
         err.check_raise(webrtc_server.bind_camera(stream_channel), "WebRTC camera bind failed")
         err.check_raise(webrtc_server.start(), "WebRTC start failed")
         page_server, page_thread = start_web_page_server()
+        lan_url_text = detect_lan_url(WEB_HTTP_PORT, webrtc_server)
         print("Video and recording page:", webrtc_server.get_urls(), flush=True)
-        print("Open http://<MaixCAM2 IP>:{} in Chrome or Edge".format(WEB_HTTP_PORT), flush=True)
+        print("Open http://{} in Chrome or Edge".format(lan_url_text), flush=True)
         def stop_video_services():
             stop_web_page_server(page_server, page_thread)
             try:
@@ -490,6 +526,14 @@ while not app.need_exit():
         text_width = image.string_size(fps_text, scale=1.0, thickness=1).width()
         panel.draw_string(FRAME_WIDTH - text_width - 5, FRAME_HEIGHT + 4,
                           fps_text, color=image.COLOR_GREEN, scale=1.0)
+
+    if USE_WEBRTC and (not lan_url_text or lan_url_text == "NO WIFI") and (now_ms - lan_ip_check_ms >= 3000):
+        lan_ip_check_ms = now_ms
+        lan_url_text = detect_lan_url(WEB_HTTP_PORT, webrtc_server)
+
+    if USE_WEBRTC and lan_url_text:
+        url_color = image.COLOR_GREEN if lan_url_text != "NO WIFI" else image.COLOR_RED
+        panel.draw_string(230, FRAME_HEIGHT + 4, lan_url_text, color=url_color, scale=0.8)
 
     if USE_I2C:
         i2c_text = 'I2C {} TX{}'.format('OK' if i2c_link_ok else 'FAIL', i2c_tx_ok_count)

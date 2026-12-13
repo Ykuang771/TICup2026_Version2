@@ -9,8 +9,8 @@
 - **打破自锁死循环**：将跟踪器失联重置超时 `reset_ms` 由 `900 ms` 缩短至 `240 ms`，位置门限 `position_gate` 随短暂失联时间自动扩张（`+220 px/s`），模板补帧宽限 `template_grace_ms` 由 `320 ms` 放宽至 `500 ms`。
 - **放宽模板校验防误杀反光/模糊球**：模板匹配阈值由 `0.70 / 0.78` 调整至 `0.62 / 0.72`，纹理校验门限由 `texture >= 51, dynamic_range >= 138` 放宽至 `32 / 95` 并叠加上下纵轴带约束，既避免反光漏检又屏蔽黑色车架误匹配。
 
-### 2. 拉高并稳定主循环帧率（[main.py](main.py) & [hybrid_tracker.py](hybrid_tracker.py)）
-- **默认关闭后台 WebRTC 双通道编码**：将 `USE_WEBRTC` 设为 `False`（保留开关，需要浏览器看图/录像时改回 `True` 即可），释放第二路摄像头通道、硬件编码器与 HTTP 服务算力。
+### 2. 稳定高帧率与第 1 问纯局域网离线图传录像（[main.py](main.py) & [web_recording.py](web_recording.py)）
+- **开启 `320×180` 硬件 H.264 WebRTC 图传（`USE_WEBRTC = True`, `800 kbps`）**：走 AX630C 硬件编码通道与主检测解耦；移除外网 Google Fonts 与 STUN 阻塞（`iceServers: []`），支持纯离线热点局域网毫秒级秒连；小屏状态栏自动绿字显示 `<IP>:8000`；网页端支持一键录制下载到本地电脑及**页内即时回放列表**，完整满足第 1 问实时监测与录像回放要求。
 - **I2C 优先发送与 LCD 显示降频解耦**：检测完成第一时间执行 `send_ball_result()` 发给 STM32，将刻度绘制与阻塞刷屏 `disp.show(panel)` 改为每 3 帧刷新一次（`DISPLAY_DIVIDER = 3`），显著消除主检测循环被刷屏拖慢的抖动。
 - **砍除三处 CPU 重负载**：`cv2.warpAffine` 改为 `cv2.INTER_NEAREST` 提速 2~3 倍；`_normalize_rgb()` 改用启动预建 Gamma/对比度 LUT 直接查表，替代耗时的 `RGB <-> LAB + CLAHE` 与每帧 Python 循环；全局模板重定位仅扫描滚槽带状区，正常检出模板刷新间隔由 `5` 放宽至 `12`。
 

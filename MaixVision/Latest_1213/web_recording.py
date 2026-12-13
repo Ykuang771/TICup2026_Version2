@@ -9,7 +9,7 @@ import threading
 WEB_HTTP_PORT = 8000
 WEB_SIGNALING_PORT = 8001
 STUN_SERVER = "stun:stun.miwifi.com:3478"
-STREAM_BITRATE = 1_000_000
+STREAM_BITRATE = 800_000
 LOCAL_RECORD_DIR = "/root/maixcam2_recordings"
 LOCAL_RECORD_FREE_MARGIN = 100 * 1024 * 1024
 RECORDING_WRITE_LOCK = threading.Lock()
@@ -21,7 +21,6 @@ WEB_PAGE = """\
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Video Saver</title>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --color-obsidian: #08080a;
@@ -208,6 +207,43 @@ WEB_PAGE = """\
             background: rgba(255, 255, 255, 0.15);
             transform: scale(1.1);
         }
+        #playback-section {
+            margin-top: 24px;
+            text-align: left;
+            display: none;
+        }
+        #playback-section h3 {
+            margin: 0 0 12px 0;
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--color-copper);
+        }
+        #playback-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .clip-btn {
+            min-width: auto;
+            height: 36px;
+            padding: 0 14px;
+            font-size: 13px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: none;
+        }
+        .clip-btn.active {
+            background: var(--color-copper);
+            border-color: var(--color-copper);
+        }
+        #playback-video {
+            width: 100%;
+            max-height: 50vh;
+            border-radius: 12px;
+            background: var(--color-onyx);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
         @media (max-width: 600px) {
             #container { padding: 20px; }
             #title { font-size: 24px; }
@@ -237,6 +273,11 @@ WEB_PAGE = """\
             </div>
             <div id="status" class="badge">正在连接</div>
         </div>
+        <section id="playback-section">
+            <h3>本次录制回放（同时已下载至电脑）</h3>
+            <div id="playback-list"></div>
+            <video id="playback-video" controls playsinline></video>
+        </section>
     </main>
     <button id="fullscreen-btn" title="全屏">⛶</button>
     <script>
@@ -258,7 +299,11 @@ WEB_PAGE = """\
         const recordButton = document.getElementById("record-button");
         const recordTimer = document.getElementById("record-timer");
         const recordMessage = document.getElementById("record-message");
+        const playbackSection = document.getElementById("playback-section");
+        const playbackList = document.getElementById("playback-list");
+        const playbackVideo = document.getElementById("playback-video");
         const recordingBitrate = __RECORD_BITRATE__;
+        let clipIndex = 0;
         let peer = null;
         let mediaRecorder = null;
         let recordedChunks = [];
@@ -325,6 +370,24 @@ WEB_PAGE = """\
             return new MediaRecorder(stream, {
                 videoBitsPerSecond: recordingBitrate
             });
+        }
+
+        function addPlaybackClip(blob, filename) {
+            const clipUrl = URL.createObjectURL(blob);
+            clipIndex += 1;
+            playbackSection.style.display = "block";
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "clip-btn";
+            btn.textContent = `#${clipIndex} ${filename}`;
+            btn.onclick = () => {
+                playbackList.querySelectorAll(".clip-btn").forEach((el) => el.classList.remove("active"));
+                btn.classList.add("active");
+                playbackVideo.src = clipUrl;
+                playbackVideo.play().catch(() => {});
+            };
+            playbackList.prepend(btn);
+            btn.click();
         }
 
         function downloadRecording(blob, filename) {
@@ -394,6 +457,7 @@ WEB_PAGE = """\
             }
 
             try {
+                addPlaybackClip(blob, filename);
                 if (recordingDestination === "maixcam") {
                     const result = await uploadRecording(blob, extension, timestamp);
                     recordMessage.textContent = `已保存到 MaixCam2：${result.path}`;
@@ -482,7 +546,7 @@ WEB_PAGE = """\
                 setTimeout(() => {
                     connection.removeEventListener("icegatheringstatechange", checkState);
                     resolve();
-                }, 3000);
+                }, 600);
             });
         }
 
@@ -492,9 +556,10 @@ WEB_PAGE = """\
                 peer.close();
             }
 
+            // Pure offline LAN hotspot mode: empty iceServers avoids 3 s external STUN hang.
             peer = new RTCPeerConnection({
                 bundlePolicy: "max-bundle",
-                iceServers: [{ urls: [stunServer] }]
+                iceServers: []
             });
 
             peer.ontrack = (event) => {
