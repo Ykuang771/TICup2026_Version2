@@ -23,7 +23,8 @@ extern volatile uint32_t stepper_firmware_version;
 #define GRAVITY_CM_S2           980.0f
 #define RAD_TO_DEG              57.2957795f
 
-volatile uint32_t ball_stage, ball_error, ball_request;
+volatile uint32_t ball_stage, ball_error, ball_request, ball_last_fault_reason;
+volatile uint32_t ball_encoder_glitches;
 volatile float ball_position_cm, ball_velocity_cm_s;
 volatile float ball_reference_cm, ball_reference_velocity_cm_s;
 volatile float ball_tilt_target_deg, ball_motor_target_deg;
@@ -44,7 +45,11 @@ volatile float ball_ki_dist = 7.5f;
 volatile float ball_ki_limit_cm_s2 = 110.0f;
 volatile float ball_beam_limit_deg = 8.5f;
 volatile float ball_beam_slew_deg_s = 75.0f;
-volatile float ball_motor_servo_gain = 46.0f;
+volatile float ball_motor_servo_gain = 22.0f;
+/* Stay strictly in the proven high-torque low-frequency band (80 Hz up, 160 Hz down). */
+volatile uint32_t ball_motor_up_max_hz = 80U;
+volatile uint32_t ball_motor_down_max_hz = 160U;
+volatile uint32_t ball_motor_slip_recoveries = 0U;
 
 /* Tunable launch & longitudinal acceleration feedforward parameters.
  * Positive camera cm is toward rear/right (+13 cm on launch).
@@ -52,9 +57,9 @@ volatile float ball_motor_servo_gain = 46.0f;
  * uses negative tilt (ball_launch_sign = -1.0f) to lift the rear end. */
 volatile uint32_t ball_launch_comp_enable = 1U;
 volatile float ball_launch_sign = -1.0f;
-volatile float ball_launch_kick_deg = 2.2f;
-volatile uint32_t ball_launch_ramp_ms = 80U;
-volatile uint32_t ball_launch_hold_ms = 900U;
+volatile float ball_launch_kick_deg = 1.6f;
+volatile uint32_t ball_launch_ramp_ms = 100U;
+volatile uint32_t ball_launch_hold_ms = 1000U;
 volatile uint32_t ball_launch_decay_ms = 600U;
 volatile float ball_accel_ff_gain = 1.45f;
 volatile float ball_brake_ff_gain = 1.35f;
@@ -86,8 +91,9 @@ static BallBeamCalibration calibration;
 static uint32_t ball_control_tick;
 static uint32_t camera_count, camera_tick, sample_tick, seen_any_valid;
 static uint32_t encoder_count, ball_encoder_tick;
-static uint32_t motor_monitor, motor_tick;
+static uint32_t motor_monitor, motor_tick, motor_recover_until_tick, motor_up_cap_hz;
 static int32_t motor_direction, backlash_direction;
+static float motor_wrong_accum_deg;
 static float estimate_x, estimate_v, prev_measured_x;
 static float last_valid_x, last_valid_v;
 static float trail_x, trail_delta_x;
@@ -124,6 +130,7 @@ static void Fail(uint32_t reason)
 {
   Stepper_Stop();
   ball_error = reason;
+  ball_last_fault_reason = reason;
   ball_stage = BALL_FAULT;
   ball_integral_cm_s2 = 0.0f;
   motor_monitor = 0U;
@@ -156,7 +163,7 @@ static uint32_t ValidCalibration(void)
 
 static void SaveTraceToFlash(uint32_t end_line_state)
 {
-  if (!trace_dirty || ball_trace_count < 10U) return;
+  if (!trace_dirty || ball_trace_count == 0U) return;
   trace_dirty = 0U;
   /* Stop both motors and suspend I2C2 before blocking Flash erase (~1-2 s)
    * so STM32 never holds SCL low and stalls MaixCAM2's I2C7 controller. */
@@ -172,7 +179,7 @@ static void SaveTraceToFlash(uint32_t end_line_state)
   hdr.lap_ms = line_race_lap_ms ? line_race_lap_ms : line_race_elapsed_ms;
   hdr.end_line_state = end_line_state;
   hdr.end_line_fault = line_fault;
-  hdr.end_ball_error = ball_error;
+  hdr.end_ball_error = ball_error ? ball_error : ball_last_fault_reason;
   hdr.lost_events = ball_vision_lost_events;
   hdr.locked_target_cm = ball_locked_target_cm;
   hdr.max_abs_err_cm = ball_max_abs_err_cm;
@@ -278,6 +285,11 @@ static void LockAndActivate(const CameraSample *s, uint32_t now)
   backlash_offset = 0.0f;
   backlash_direction = 0;
   motor_monitor = 0U;
+  motor_recover_until_tick = 0U;
+  motor_up_cap_hz = ball_motor_up_max_hz;
+  motor_wrong_accum_deg = 0.0f;
+  ball_motor_slip_recoveries = 0U;
+  ball_last_fault_reason = BALL_OK;
   ball_trace_count = 0U;
   ball_trace_saved_ok = 0U;
   trace_dirty = 1U;
@@ -320,6 +332,10 @@ void BallBeam_Init(uint32_t now)
   encoder_count = ball_encoder_tick = 0U;
   ball_control_tick = motor_tick = trace_start_tick = trace_sample_tick = now;
   motor_monitor = 0U;
+  motor_recover_until_tick = 0U;
+  motor_up_cap_hz = ball_motor_up_max_hz;
+  motor_wrong_accum_deg = 0.0f;
+  ball_motor_slip_recoveries = 0U;
   motor_direction = backlash_direction = 0;
   uncompensated_target = backlash_offset = 0.0f;
   prev_line_state = line_state;
@@ -471,18 +487,38 @@ static void UpdateCamera(const CameraSample *s, uint32_t now, uint32_t active)
 
 static uint32_t CheckEncoder(uint32_t now, uint32_t active)
 {
-  if (!absolute_record_valid || !absolute_signal_valid) {
+  if (!absolute_record_valid) {
     if (active) Fail(BALL_ENCODER_LOST);
     return 0U;
   }
+  /* Tolerate brief EMI/vibration dropouts (up to 500 ms) by holding stepper
+   * in place instead of permanently killing ball control on a single glitch. */
+  if (!absolute_signal_valid) {
+    if (active) {
+      ball_encoder_glitches++;
+      Stepper_EnableHold();
+      motor_monitor = 0U;
+      if (Age(now, ball_encoder_tick) > 500U) {
+        Fail(BALL_ENCODER_LOST);
+      }
+    }
+    return 0U;
+  }
   /* Unwrap encoder deltas continuously in active mode so >180 deg motor travel
-   * (up to +/-10 deg beam tilt) never wraps across +/-180 deg. */
+   * (up to +/-13 deg beam tilt) never wraps across +/-180 deg. */
   if (absolute_frame_count != encoder_count) {
     float raw = absolute_relative_deg;
     if (active) {
       float step = WrapDeg180(raw - last_raw_abs_deg);
-      if (!isfinite(step) || fabsf(step) > 15.0f) {
-        Fail(BALL_ENCODER_JUMP);
+      if (!isfinite(step) || fabsf(step) > 25.0f) {
+        /* Reject single-frame capture spike instead of latching a fatal fault. */
+        ball_encoder_glitches++;
+        encoder_count = absolute_frame_count;
+        Stepper_EnableHold();
+        motor_monitor = 0U;
+        if (Age(now, ball_encoder_tick) > 500U) {
+          Fail(BALL_ENCODER_JUMP);
+        }
         return 0U;
       }
       ball_motor_angle_deg += step;
@@ -493,7 +529,7 @@ static uint32_t CheckEncoder(uint32_t now, uint32_t active)
     encoder_count = absolute_frame_count;
     ball_encoder_tick = now;
     previous_motor = ball_motor_angle_deg;
-  } else if (Age(now, ball_encoder_tick) > 40U) {
+  } else if (Age(now, ball_encoder_tick) > 500U) {
     if (active) Fail(BALL_ENCODER_LOST);
     return 0U;
   }
@@ -607,6 +643,13 @@ static void MotorServo(uint32_t now)
     motor_monitor = 0U;
     return;
   }
+  if (motor_recover_until_tick != 0U) {
+    if ((int32_t)(now - motor_recover_until_tick) < 0) {
+      Stepper_EnableHold();
+      return;
+    }
+    motor_recover_until_tick = 0U;
+  }
   int32_t direction = error > 0.0f ? 1 : -1;
   if (direction != motor_direction || !motor_monitor) {
     motor_direction = direction;
@@ -614,10 +657,20 @@ static void MotorServo(uint32_t now)
     direction_motor = progress_motor = ball_motor_angle_deg;
     motor_tick = now;
   }
-  /* Current wiring: DIR=1 increases permanent-reference motor angle. */
+  /* Current wiring: DIR=1 increases permanent-reference motor angle (lifts beam). */
   Stepper_SetDirection(direction > 0 ? 1U : 0U);
   float gain = Clamp(ball_motor_servo_gain, 10.0f, 100.0f);
-  uint32_t hz = (uint32_t)Clamp(fabsf(error) * gain, 140.0f, (float)calibration.max_step_hz);
+  uint32_t up_lim = ball_motor_up_max_hz;
+  if (up_lim < 45U) up_lim = 45U;
+  if (up_lim > calibration.max_step_hz) up_lim = calibration.max_step_hz;
+  if (motor_up_cap_hz < 45U || motor_up_cap_hz > up_lim) motor_up_cap_hz = up_lim;
+  uint32_t down_lim = ball_motor_down_max_hz;
+  if (down_lim < 55U) down_lim = 55U;
+  if (down_lim > calibration.max_step_hz) down_lim = calibration.max_step_hz;
+  uint32_t max_hz = (direction > 0) ? motor_up_cap_hz : down_lim;
+  uint32_t min_hz = (direction > 0) ? 45U : 55U;
+  if (min_hz > max_hz) min_hz = max_hz;
+  uint32_t hz = (uint32_t)Clamp(fabsf(error) * gain, (float)min_hz, (float)max_hz);
   Stepper_SetSpeed(hz);
   Stepper_Start();
   if (stepper_state != STEPPER_RUNNING) return;
@@ -626,14 +679,45 @@ static void MotorServo(uint32_t now)
     motor_tick = now;
     progress_motor = direction_motor = ball_motor_angle_deg;
   }
-  if ((ball_motor_angle_deg - direction_motor) * (float)direction < -2.0f) {
-    Fail(BALL_WRONG_DIRECTION);
+  float dir_delta = (ball_motor_angle_deg - direction_motor) * (float)direction;
+  if (dir_delta > 0.0f) {
+    direction_motor = ball_motor_angle_deg;
+    if (motor_wrong_accum_deg > 0.0f) {
+      motor_wrong_accum_deg -= dir_delta * 2.0f;
+      if (motor_wrong_accum_deg < 0.0f) motor_wrong_accum_deg = 0.0f;
+    }
+  } else if (dir_delta < -4.0f) {
+    /* Gravity slip detected on reversal/lift: brake briefly, drop lift speed
+     * into higher-torque band, and retry instead of permanently latching BERR8. */
+    motor_wrong_accum_deg += -dir_delta;
+    if (motor_wrong_accum_deg >= 95.0f) {
+      Fail(BALL_WRONG_DIRECTION);
+      return;
+    }
+    ball_motor_slip_recoveries++;
+    if (direction > 0) {
+      if (motor_up_cap_hz > 85U) motor_up_cap_hz = 85U;
+      else if (motor_up_cap_hz > 65U) motor_up_cap_hz = 65U;
+      else if (motor_up_cap_hz > 50U) motor_up_cap_hz = 50U;
+    }
+    Stepper_EnableHold();
+    motor_monitor = 0U;
+    direction_motor = progress_motor = ball_motor_angle_deg;
+    motor_recover_until_tick = now + 25U;
     return;
   }
   if (fabsf(ball_motor_angle_deg - progress_motor) >= 0.09f) {
     progress_motor = ball_motor_angle_deg;
     motor_tick = now;
-  } else if (Age(now, motor_tick) >= 2000U) {
+  } else if (direction > 0 && motor_up_cap_hz > 50U && Age(now, motor_tick) >= 450U) {
+    motor_up_cap_hz = (motor_up_cap_hz > 75U) ? 75U : 50U;
+    ball_motor_slip_recoveries++;
+    Stepper_EnableHold();
+    motor_monitor = 0U;
+    motor_recover_until_tick = now + 25U;
+    motor_tick = now;
+    return;
+  } else if (Age(now, motor_tick) >= 3500U) {
     Fail(BALL_NO_MOTOR_PROGRESS);
   }
 }

@@ -7,22 +7,22 @@
 #define STALE_MS 60U
 #define LOST_MS 100U
 #define ALL_BLACK_MS 60U
-#define PWM_STEP 8U
-#define LAUNCH_SOFT_MS 2400U
-#define LAUNCH_PRELOAD_PWM 130U
-#define LAUNCH_BASE_STEP 3U
+#define PWM_STEP 4U
+#define LAUNCH_SOFT_MS 2800U
+#define LAUNCH_PRELOAD_PWM 120U
+#define LAUNCH_BASE_STEP 2U
 #define LAUNCH_STEER_STEP 20U
-#define RACE_TRACK_MAX_PWM 400U
-#define RACE_ACCEL_STEP 10U
-#define STRAIGHT_ACCEL_STEP 10U
+#define RACE_TRACK_MAX_PWM 360U
+#define RACE_ACCEL_STEP 4U
+#define STRAIGHT_ACCEL_STEP 4U
 #define FIRST_STRAIGHT_COLD_BOOST_MS 3000U
-#define RACE_DECEL_STEP 12U
-#define APPROACH_DECEL_STEP 18U
+#define RACE_DECEL_STEP 5U
+#define APPROACH_DECEL_STEP 6U
 #define RACE_ERROR_FAST_X1000 1500U
 #define STRAIGHT_ERROR_FAST_X1000 2500U
 #define RACE_ERROR_SLOW_X1000 4500U
-#define FIRST_BEND_SEARCH_START_MS 1500U
-#define FIRST_BEND_SEARCH_END_MS 6500U
+#define FIRST_BEND_SEARCH_START_MS 2000U
+#define FIRST_BEND_SEARCH_END_MS 8500U
 #define BEND_CONFIRM_MS 160U
 #define BEND_IMBALANCE_PERCENT 7U
 /* Lap length (2 * 1.5 m + 2 * pi * 0.5 m) divided by the 1.5 m A-B straight. */
@@ -37,12 +37,12 @@
 #define CALIBRATED_A_ARM_PERMILLE 980U
 #define MAX_STOP_ADVANCE_PERCENT 15U
 #define ESTIMATED_A_ARM_PERMILLE 820U
-#define COLD_APPROACH_FALLBACK_MS 14000U
+#define COLD_APPROACH_FALLBACK_MS 21000U
 #define MISSED_A_STOP_PERMILLE 1030U
 #define LAP_SAMPLE_TOLERANCE_PERCENT 5U
 #define A_CONFIRM_FRAMES 2U
 #define A_LEAVE_FRAMES 3U
-#define RACE_TIMEOUT_MS 35000U
+#define RACE_TIMEOUT_MS 38000U
 #define BRAKE_MIN_MS 120U
 #define BRAKE_QUIET_MS 80U
 #define BRAKE_TIMEOUT_MS 600U
@@ -60,18 +60,18 @@ volatile uint32_t line_calibrated = 1U, line_black_level = 1U, line_reverse_orde
 volatile uint32_t line_learn_black = 0U;
 volatile uint32_t line_mask, line_active_count, line_frame_count;
 volatile int32_t line_error_x1000, line_correction;
-volatile uint32_t line_base_pwm = 280U, line_max_pwm = 400U;
+volatile uint32_t line_base_pwm = 235U, line_max_pwm = 360U;
 /* PD gains in PWM permille per sensor weight; start with P only. */
 volatile uint32_t line_kp = 18U, line_kd = 0U;
 volatile uint32_t line_left_target, line_right_target;
 volatile uint32_t line_race_enabled = 1U, line_race_phase, line_race_elapsed_ms;
 volatile uint32_t line_race_lap_ms;
 volatile uint32_t line_race_lap_reference_counts = LINE_RACE_LAP_REFERENCE_COUNTS;
-volatile uint32_t line_race_min_lap_ms = 14000U, line_race_stop_offset_counts;
-volatile uint32_t line_race_fast_pwm = 330U, line_race_curve_pwm = 310U;
-volatile uint32_t line_race_return_curve_pwm = 290U;
-volatile uint32_t line_race_first_pwm = 320U;
-volatile uint32_t line_race_finish_pwm = 240U;
+volatile uint32_t line_race_min_lap_ms = 16000U, line_race_stop_offset_counts;
+volatile uint32_t line_race_fast_pwm = 265U, line_race_curve_pwm = 255U;
+volatile uint32_t line_race_return_curve_pwm = 245U;
+volatile uint32_t line_race_first_pwm = 265U;
+volatile uint32_t line_race_finish_pwm = 200U;
 volatile uint32_t line_race_a_mask, line_race_a_ms, line_race_a_armed;
 volatile uint32_t line_race_progress_counts, line_race_progress_permille;
 volatile uint32_t line_race_estimated_counts;
@@ -268,7 +268,7 @@ static uint32_t race_update(uint32_t now, uint32_t mask, uint32_t count,
     if (new_frame)
       ordinary_frames = count > 0U && count <= 3U ? ordinary_frames + 1U : 0U;
     if (ordinary_frames >= A_LEAVE_FRAMES) line_race_phase = RACE_TRACK;
-    else if (line_race_elapsed_ms >= 3500U) { stop(9U); return 1U; }
+    else if (line_race_elapsed_ms >= 4500U) { stop(9U); return 1U; }
     if (wide) *error = 0; /* Drive off the start bar without steering on its width. */
   }
   uint32_t elapsed = line_race_elapsed_ms;

@@ -267,6 +267,13 @@ void Stepper_Task(void)
   }
   else if (stepper_state == STEPPER_RUNNING)
   {
+    if ((htim9.Instance->CR1 & TIM_CR1_CEN) == 0U ||
+        (htim9.Instance->CCER & TIM_CCER_CC2E) == 0U)
+    {
+      stepper_error = 4U;
+      Stepper_EmergencyStop();
+      return;
+    }
     elapsed = now - control_tick;
     if (elapsed >= STEP_CONTROL_MS)
     {

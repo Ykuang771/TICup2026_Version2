@@ -78,7 +78,11 @@ void AbsoluteReference_AcceptCapture(uint32_t period, uint32_t high, uint32_t no
     last_tick = now;
     if (good_frames < 32U) good_frames++;
   }
-  else good_frames = 0U;
+  else if (good_frames > 0U)
+  {
+    /* Single EMI glitch decrements streak gently instead of dropping signal for 32+ frames. */
+    good_frames = (good_frames > 4U) ? (good_frames - 4U) : 0U;
+  }
   BARRIER(); serial++;
 }
 
