@@ -4,6 +4,7 @@
 低频全画面模板重定位。程序只识别和发送位置，不参与运动控制。
 """
 
+import gc
 import struct
 
 import cv2
@@ -71,7 +72,11 @@ def draw_calibration_grid(frame):
 I2C_SLAVE_ADDRESS = 0x12  # F407 7-bit address
 I2C_FRAME_HEAD = b"\xAA\x55"
 I2C_FRAME_SIZE = 13
+# 100 kHz: 13 字节帧仅 ~1.3 ms，最大限度缩短在步进电机 EMI 脉冲下的暴露窗口。
 I2C_FREQUENCY = 100_000
+I2C_BACKOFF_AFTER_ERRORS = 5     # 偶发 1..4 次干扰下一帧立刻续发（0 退避），避免被拖成 200+ ms 断流
+I2C_RETRY_BACKOFF_MS = 80        # 连续 >=5 次失败（如 STM32 存 Flash）再安静退避 80 ms
+I2C_REBUILD_ERROR_THRESHOLD = 40 # 连续 ~3 s 全败才干净释放并重建一次，彻底杜绝 AX630C /dev/i2c-7 锁死
 
 # MaixCAM2 2x6P 2.54mm header: A8=I2C7_SCL, A9=I2C7_SDA.
 # Earlier MaixCAM/MaixCAM-Pro devices use their I2C5 pin pair.
@@ -97,10 +102,21 @@ def configure_vision_i2c_pins():
         )
 
 
+def open_vision_i2c(reconfigure_pins=False):
+    """Open I2C master cleanly at 100 kHz without hot-toggling pinmux during retries."""
+    global i2c_active_freq
+    if reconfigure_pins:
+        configure_vision_i2c_pins()
+    bus = i2c.I2C(I2C_BUS_ID, i2c.Mode.MASTER, freq=I2C_FREQUENCY)
+    i2c_active_freq = I2C_FREQUENCY
+    print('I2C{} opened at {} Hz'.format(I2C_BUS_ID, i2c_active_freq), flush=True)
+    return bus
+
+
 i2c_bus = None
+i2c_active_freq = I2C_FREQUENCY
 if USE_I2C:
-    configure_vision_i2c_pins()
-    i2c_bus = i2c.I2C(I2C_BUS_ID, i2c.Mode.MASTER, freq=I2C_FREQUENCY)
+    i2c_bus = open_vision_i2c(reconfigure_pins=True)
 i2c_tx_ok_count = 0
 i2c_tx_error_count = 0
 i2c_pin_recovery_count = 0
@@ -185,7 +201,11 @@ def build_ball_i2c_frame(
 
 
 def send_ball_result(valid, position_cm, velocity_pixel_s, quality, now_ms):
-    """Send a frame; negative MaixPy return values are errors, not exceptions."""
+    """Send a frame; negative MaixPy return values are errors, not exceptions.
+
+    Never hot-toggle pinmap or overwrite an open I2C object on transient NACKs
+    (such as STM32 Flash trace save), which previously wedged AX630C /dev/i2c-7.
+    """
     global i2c_bus, i2c_tx_ok_count, i2c_tx_error_count, i2c_pin_recovery_count
     global i2c_consecutive_errors, i2c_link_ok, i2c_next_retry_ms, i2c_last_status_ms, i2c_last_result
     if i2c_bus is None or now_ms < i2c_next_retry_ms:
@@ -195,15 +215,8 @@ def send_ball_result(valid, position_cm, velocity_pixel_s, quality, now_ms):
     )
     try:
         i2c_last_result = i2c_bus.writeto(I2C_SLAVE_ADDRESS, frame)
-        if i2c_last_result != len(frame):
-            i2c_tx_error_count += 1
-            # Reapply the configured bus pins without destroying the live I2C object first.
-            configure_vision_i2c_pins()
-            i2c_pin_recovery_count += 1
-            i2c_last_result = i2c_bus.writeto(I2C_SLAVE_ADDRESS, frame)
     except Exception as exc:
         i2c_last_result = -1
-        i2c_tx_error_count += 1
         print('I2C exception:', repr(exc), flush=True)
     i2c_link_ok = i2c_last_result == len(frame)
     if i2c_link_ok:
@@ -211,23 +224,32 @@ def send_ball_result(valid, position_cm, velocity_pixel_s, quality, now_ms):
         i2c_consecutive_errors = 0
         i2c_next_retry_ms = 0
     else:
+        i2c_tx_error_count += 1
         i2c_consecutive_errors += 1
-        if i2c_consecutive_errors >= 3:
+        if i2c_consecutive_errors >= I2C_REBUILD_ERROR_THRESHOLD:
             try:
-                configure_vision_i2c_pins()
-                i2c_bus = i2c.I2C(I2C_BUS_ID, i2c.Mode.MASTER, freq=I2C_FREQUENCY)
+                old_bus = i2c_bus
+                i2c_bus = None
+                del old_bus
+                gc.collect()
+                time.sleep_ms(20)
+                i2c_bus = open_vision_i2c(reconfigure_pins=False)
                 i2c_pin_recovery_count += 1
             except Exception as exc:
                 print('I2C rebuild failed:', repr(exc), flush=True)
             i2c_consecutive_errors = 0
-        # 缩短错误退避至 120 ms，避免单次 I2C 抖动造成整整 1 秒断流。
-        i2c_next_retry_ms = now_ms + 120
+            i2c_next_retry_ms = now_ms + I2C_RETRY_BACKOFF_MS
+        elif i2c_consecutive_errors >= I2C_BACKOFF_AFTER_ERRORS:
+            i2c_next_retry_ms = now_ms + I2C_RETRY_BACKOFF_MS
+        else:
+            # 偶发单次/双次 EMI 毛刺不加退避，下一帧 (~25 ms) 立即无缝续发。
+            i2c_next_retry_ms = 0
     if (not i2c_link_ok or DEBUG_LOG) and now_ms - i2c_last_status_ms >= 2000:
         print(
-            'I2C{} 0x{:02X} {} tx={} errors={} recoveries={} ret={} ball={} pos_cm={:.2f}'.format(
-                I2C_BUS_ID, I2C_SLAVE_ADDRESS, 'OK' if i2c_link_ok else 'FAIL',
+            'I2C{}({}Hz) 0x{:02X} {} tx={} err={} rec={} cerr={} ret={} ball={} pos={:.2f}'.format(
+                I2C_BUS_ID, i2c_active_freq, I2C_SLAVE_ADDRESS, 'OK' if i2c_link_ok else 'FAIL',
                 i2c_tx_ok_count, i2c_tx_error_count, i2c_pin_recovery_count,
-                i2c_last_result, int(bool(valid)), position_cm if valid else 0.0,
+                i2c_consecutive_errors, i2c_last_result, int(bool(valid)), position_cm if valid else 0.0,
             ), flush=True,
         )
         i2c_last_status_ms = now_ms
